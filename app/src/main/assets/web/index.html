@@ -29,33 +29,6 @@
 
 <main>
   <div class="col">
-    <section class="card now" aria-live="polite">
-      <div class="label" data-i18n="now_playing">Tocando agora</div>
-      <div id="nowTitle" class="now-title">—</div>
-      <div id="nowFolder" class="now-folder"></div>
-      <div class="progress"><div id="progressFill" class="progress-fill"></div></div>
-      <div class="times"><span id="pos">0:00</span><span id="dur">0:00</span></div>
-      <div id="mode" class="mode"></div>
-    </section>
-
-    <section class="card">
-      <div class="label"><span data-i18n="playlist">Playlist</span> <span id="queueCount" class="count">0</span></div>
-      <ol id="queueList" class="list"></ol>
-      <p id="queueEmpty" class="empty" data-i18n="queue_empty">A fila está vazia — a próxima música será sorteada do acervo.</p>
-      <p class="locked" data-i18n="locked">🔒 Somente leitura: cada faixa sai da fila ao começar a tocar e dá lugar à próxima.</p>
-    </section>
-
-    <section class="card">
-      <div class="label" data-i18n="net_title">Rede</div>
-      <label class="check">
-        <input id="onlyCable" type="checkbox">
-        <span data-i18n="net_only_cable">Desligar o Wi-Fi e usar somente o cabo</span>
-      </label>
-      <p id="netInfo" class="locked"></p>
-    </section>
-  </div>
-
-  <div class="col">
     <section class="card">
       <div class="label"><span data-i18n="add_music">Adicionar músicas</span> <span id="libCount" class="count">0 MP3</span></div>
       <div class="name-row">
@@ -72,6 +45,24 @@
       </div>
       <nav id="crumbs" class="crumbs"></nav>
       <div id="browseRoot" class="browse-list"></div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card now" aria-live="polite">
+      <div class="label" data-i18n="now_playing">Tocando agora</div>
+      <div id="nowTitle" class="now-title">—</div>
+      <div id="nowFolder" class="now-folder"></div>
+      <div class="progress"><div id="progressFill" class="progress-fill"></div></div>
+      <div class="times"><span id="pos">0:00</span><span id="dur">0:00</span></div>
+      <div id="mode" class="mode"></div>
+    </section>
+
+    <section class="card">
+      <div class="label"><span data-i18n="playlist">Playlist</span> <span id="queueCount" class="count">0</span></div>
+      <ol id="queueList" class="list"></ol>
+      <p id="queueEmpty" class="empty" data-i18n="queue_empty">A fila está vazia — a próxima música será sorteada do acervo.</p>
+      <p class="locked" data-i18n="locked">🔒 Somente leitura: cada faixa sai da fila ao começar a tocar e dá lugar à próxima.</p>
     </section>
   </div>
 </main>

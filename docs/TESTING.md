@@ -256,3 +256,24 @@ Clip 2/bruno, Clip 4/carla while Clip 1 played by random (DJ LRFun). States
 showed Clip 1 → DJ ana, Clip 2 → DJ bruno, Clip 4 → DJ carla, each leaving the
 queue as it started; pre-load 7.53 s / 7.55 s / 7.59 s, switch 2 ms; after the
 queue emptied it returned to random with DJ LRFun.
+
+## 12. Web layout refresh (v0.5.0)
+
+- Network card removed from the web page (no `#onlyCable` / `#netInfo` in the
+  DOM; `app.js` no longer renders or handles it). Cable-only/Wi-Fi settings
+  stay on the app screen; `/api/wifi` remains available.
+- Card order verified in a real browser (desktop 1280×963 and mobile
+  420×932): `Add music` (Name + search) first, `Now playing` second,
+  `Playlist` last — DOM labels `['Add music 193 MP3', 'Now playing',
+  'Playlist 3']`; the first card contains `#djName`, the second has
+  `#nowTitle`, the last has `#queueList`.
+- Functional flow re-checked: folder navigation (root → Internal storage →
+  Brega), `+ Adicionar` with the saved name → toast "Added to the queue:
+  Amado Batista - Princesa - DJ psdurco", queue grew 2 → 3; playlist items
+  keep the DJ suffix; now playing shows "… - DJ LRFun".
+- Responsive matrix 320, 360, 412, 480, 600, 768, 820, 900, 1024, 1280, 1440,
+  1920 px: `scrollWidth == innerWidth` and zero overflowing elements.
+- Release APK 0.5.0 (same release key) installed over 0.4.0 on the emulator:
+  library of 193 MP3 loaded, playback running, version reported as 0.5.0.
+- Screenshots `04-web-desktop.png` / `05-web-mobile.png` regenerated with the
+  new card order; `03-main-tv.png` updated to v0.5.0.

@@ -79,7 +79,8 @@ licence, use the app as a local player and web playlist instead.
     (Android 9 and older) or ignore it completely, so the device stays on the
     network cable alone. Android 10+ does not let regular apps toggle Wi-Fi —
     there the screen marks "Wi-Fi on (manual)" and the setup script can
-    disable it over adb (`svc wifi disable`, see below).
+    disable it over adb (`svc wifi disable`, see below). This option lives on
+    the app screen only — the web page has no network settings.
 11. **DJ name**: the web page has a **Name** field (saved in the phone's
     browser and required before adding a song). The chosen name travels with
     the song and is shown everywhere the title appears — TV screen, web page
@@ -238,7 +239,7 @@ password safe: Android only accepts an update signed with the same key.
 # installs, grants permissions, sets as home and (Android 12+) grants the HOME role
 tools/tvbox_setup.sh dist/LRF-v0.3.0-release.apk
 # on Android 10+ add --wifi-off to also run `adb shell svc wifi disable`
-tools/tvbox_setup.sh dist/LRF-v0.3.0-release.apk --wifi-off
+tools/tvbox_setup.sh dist/LRF-v0.5.0-release.apk --wifi-off
 ```
 
 The script runs:
@@ -285,19 +286,23 @@ documentation address, RFC 5737).
 
 ## Web interface (phone/tablet)
 
-- **Now playing**: title, folder/genre, progress bar and time.
-- **Playlist**: read-only; shows the upcoming songs (🔒 "each song leaves the
-  queue as it starts").
-- **Add music**: **Name** field (required to add a song; remembered in the
-  browser via `localStorage`), folder browsing (with MP3 counts per folder
-  and subfolder) and **search** by folder or song name.
-- `+ Adicionar` appends the song to the end of the queue with the DJ name
+Card order on the page: **Add music** first, **Now playing** second and the
+**Playlist** last. Network settings (Wi-Fi off / cable only) are not on the
+page — they are configured on the app screen; the `/api/wifi` endpoint stays
+available for scripts.
+
+- **Add music** (first card): **Name** field (required to add a song;
+  remembered in the browser via `localStorage`), folder browsing (with MP3
+  counts per folder and subfolder) and **search** by folder or song name.
+  `+ Adicionar` appends the song to the end of the queue with the DJ name
   (`<song> - DJ <name>`); the queue is shown everywhere with the DJ name.
-- Fluid/responsive layout (CSS `clamp()`, single column below 880 px, tested
-  from 320 px to 1920 px wide).
+- **Now playing**: title (with DJ name), folder/genre, progress bar and time.
+- **Playlist** (last card): read-only; shows the upcoming songs (🔒 "each song
+  leaves the queue as it starts").
 - **↻ Atualizar** re-indexes the library.
-- Dark, responsive theme, no external libraries (everything is served by the
-  APK).
+- Fluid/responsive layout (CSS `clamp()`, single column below 880 px, tested
+  from 320 px to 1920 px wide), dark theme, no external libraries
+  (everything is served by the APK).
 - Footer with the author's name and links.
 
 ### HTTP API

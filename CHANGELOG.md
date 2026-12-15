@@ -3,6 +3,24 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [SemVer](https://semver.org/).
 
+## [0.5.0] — 2026-12-15
+
+### Changed
+- **Web page layout**: card order is now **Add music** (Name + search) first,
+  **Now playing** second and **Playlist** last; the **Network** card was
+  removed — Wi-Fi/cable-only configuration is done only on the app screen
+  (the `/api/wifi` endpoint remains for scripts). Unused network strings and
+  handlers were dropped from `app.js`.
+- Version 0.5.0 (versionCode 5); README and TESTING updated; release APK
+  rebuilt and tested on the emulator.
+
+### Verified
+- Web page: no network card in the DOM; first card is Add music, then Now
+  playing, then Playlist (desktop and mobile); Name field, add-to-queue and
+  playlist still work; responsive layout still has no overflow at 320–1920 px.
+- Release APK (same release key) installed over 0.4.0 on the emulator; library
+  of 193 MP3 still loads and plays.
+
 ## [0.4.0] — 2026-12-15
 
 ### Added
@@ -145,6 +163,7 @@ First functional version of the local radio.
 - Boot scan when the media volume is not mounted yet: media broadcast receiver
   plus 5 s scan retry.
 
+[0.5.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.5.0
 [0.4.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.4.0
 [0.3.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.3.0
 [0.2.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.2.0

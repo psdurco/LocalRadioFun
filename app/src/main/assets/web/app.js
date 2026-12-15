@@ -44,19 +44,6 @@
       add_error: 'Não deu para adicionar.',
       no_conn: 'Sem conexão com a rádio.',
       rescanning: 'Reindexando a biblioteca…',
-      net_title: 'Rede',
-      net_only_cable: 'Desligar o Wi-Fi e usar somente o cabo',
-      net_ethernet: 'Ethernet',
-      net_wifi: 'Wi-Fi',
-      net_none: 'sem rede',
-      net_info: 'Conexão: {iface} · Wi-Fi: {wifi}',
-      wifi_on: 'ligado',
-      wifi_off: 'desligado',
-      wifi_none: 'sem Wi-Fi',
-      wifi_manual: 'ligado (desligue manualmente)',
-      net_cable_on: 'Somente cabo ativado.',
-      net_cable_off: 'Opção somente cabo desativada.',
-      net_blocked: 'Android 10+ não permite desligar o Wi-Fi pelo app — a conexão usa apenas o cabo.'
     },
     en: {
       tagline: 'Your radio. Your home. Your playlist.',
@@ -98,19 +85,6 @@
       add_error: 'Could not add it.',
       no_conn: 'No connection to the radio.',
       rescanning: 'Re-indexing the library…',
-      net_title: 'Network',
-      net_only_cable: 'Turn Wi-Fi off and use the cable only',
-      net_ethernet: 'Ethernet',
-      net_wifi: 'Wi-Fi',
-      net_none: 'no network',
-      net_info: 'Connection: {iface} · Wi-Fi: {wifi}',
-      wifi_on: 'on',
-      wifi_off: 'off',
-      wifi_none: 'no Wi-Fi',
-      wifi_manual: 'on (turn it off manually)',
-      net_cable_on: 'Cable only enabled.',
-      net_cable_off: 'Cable only disabled.',
-      net_blocked: 'Android 10+ does not let apps turn Wi-Fi off — the connection uses the cable only.'
     }
   };
 
@@ -162,7 +136,6 @@
   var searchSeq = 0;
   var searchTimer = 0;
   var toastTimer = 0;
-  var updatingWifiUi = false;
 
   // Nome do DJ: guardado no navegador (localStorage) para reutilizar na proxima vez.
   var DJ_KEY = 'lrf_dj_name';
@@ -231,27 +204,6 @@
     return id;
   }
 
-  function wifiStatusLabel(w) {
-    if (!w) return t('wifi_none');
-    if (w.enabled === null || w.enabled === undefined) return t('wifi_none');
-    if (!w.enabled) return t('wifi_off');
-    if (w.onlyCable && !w.canToggle) return t('wifi_manual');
-    return t('wifi_on');
-  }
-
-  function renderNet() {
-    if (!state) return;
-    var net = state.net || {};
-    var wifi = state.wifi || {};
-    var iface = net.type === 'ethernet' ? t('net_ethernet')
-      : (net.type === 'wifi' ? t('net_wifi') : t('net_none'));
-    if (net.interface) iface += ' (' + net.interface + ')';
-    $('netInfo').textContent = t('net_info', { iface: iface, wifi: wifiStatusLabel(wifi) });
-    updatingWifiUi = true;
-    $('onlyCable').checked = !!wifi.onlyCable;
-    updatingWifiUi = false;
-  }
-
   function renderState() {
     if (!state) return;
     var cur = state.current;
@@ -296,7 +248,6 @@
     var lib = state.library || {};
     $('libCount').textContent = (lib.tracks || 0) + ' MP3'
       + (lib.scanning ? ' ·' + t('loading').toLowerCase() : '');
-    renderNet();
   }
 
   // ---------------------------------------------------------------- browse
@@ -516,25 +467,6 @@
       .catch(function () { toast(t('no_conn')); });
   });
 
-  $('onlyCable').addEventListener('change', function () {
-    if (updatingWifiUi) return;
-    var want = $('onlyCable').checked;
-    fetch('/api/wifi', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ onlyCable: want })
-    })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (want) {
-          toast(j && j.ok && j.canToggle === false ? t('net_blocked') : t('net_cable_on'));
-        } else {
-          toast(t('net_cable_off'));
-        }
-        loadState();
-      })
-      .catch(function () { toast(t('no_conn')); });
-  });
 
   var djField = $('djName');
   if (djField) {
