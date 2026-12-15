@@ -397,7 +397,9 @@ tools/                   fetch_test_music.sh, lan_bridge.py, tvbox_setup.sh
   AOSP TV Boxes or tablets the system asks/selects LRF as home.
 - SD/SSD detection uses `getExternalFilesDirs` + `/storage/*` and the
   `MediaStore`; the volume shows up in the roots list of the web page.
-- The test MP3 library is downloaded by script and is not in git.
+- No MP3 file is committed to the repository: the test library is
+  downloaded by script (`tools/fetch_test_music.sh`) and personal playlists
+  live in the ignored `playlist/` folder (`*.mp3` is in `.gitignore`).
 - The app follows the Android system language and the web page follows the
   browser language (English and Portuguese built in).
 - On Android 10+ apps cannot turn Wi-Fi off (platform restriction): the

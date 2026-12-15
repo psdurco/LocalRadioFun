@@ -20,8 +20,11 @@ captures/
 # Distribution artifacts (published as GitHub Release assets instead)
 dist/
 
-# Biblioteca de MP3 baixada para testes locais (usar tools/fetch_test_music.sh)
+# Nenhum MP3 vai para o GitHub: biblioteca local, playlists e testes ficam fora.
+# (Os MP3 de teste sao baixados por tools/fetch_test_music.sh para test-music/.)
+*.mp3
 test-music/
+playlist/
 
 # Local agent notes (not part of the published repository)
 AGENTS.md
