@@ -1,0 +1,426 @@
+package br.com.psdurco.localradiofun;
+
+import android.content.Context;
+import android.media.AudioAttributes;
+import android.media.MediaPlayer;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Log;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
+
+/**
+ * Motor de reproducao da LRF.
+ *
+ * Regras:
+ *  - A fila e FIFO e somente leitura: a faixa sai da fila quando comeca a tocar
+ *    (ninguem remove, ninguem pula).
+ *  - O arquivo seguinte e aberto/preparado PRELOAD_MS antes do fim do atual
+ *    (dois MediaPlayers: "current" e "next"). Na troca o player preparado ja
+ *    esta pronto, sem impressao de lag.
+ *  - Fila vazia -> sorteia um MP3 aleatorio do acervo (sem repetir o atual).
+ *
+ * Todos os metodos de estado rodam no thread principal (Handler main).
+ */
+public final class PlaybackEngine {
+    private static final String TAG = "LRF-Player";
+    /** Antecedencia com que a proxima faixa e aberta (dentro da faixa pedida: 5-10 s). */
+    public static final long PRELOAD_MS = 8000L;
+    private static final long TICK_MS = 500L;
+
+    private final Context ctx;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final ArrayDeque<Track> queue = new ArrayDeque<>();
+    private final Random random = new Random();
+
+    private volatile List<Track> library = Collections.emptyList();
+    private volatile Track currentTrack;
+    private volatile boolean randomMode = false;
+
+    private MediaPlayer current;
+    private MediaPlayer next;
+    private Track nextTrack;
+    private boolean nextIsRandom = false;
+    private long lastPrepareAttempt = 0L;
+    private int failStreak = 0;
+    private long lastCompletionAt = 0L;
+    private boolean started = false;
+    private boolean released = false;
+
+    private final Runnable ticker = new Runnable() {
+        @Override
+        public void run() {
+            if (released) return;
+            try {
+                if (current != null && next == null) {
+                    int dur = current.getDuration();
+                    int pos = current.getCurrentPosition();
+                    if (dur > 0 && (dur - pos) <= PRELOAD_MS) prepareNext();
+                }
+            } catch (IllegalStateException ignored) {
+                // player em transicao
+            }
+            handler.postDelayed(this, TICK_MS);
+        }
+    };
+
+    public PlaybackEngine(Context ctx) {
+        this.ctx = ctx.getApplicationContext();
+    }
+
+    public void start() {
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (started || released) return;
+                started = true;
+                if (currentTrack == null) advance();
+                handler.postDelayed(ticker, TICK_MS);
+            }
+        });
+    }
+
+    public void release() {
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                released = true;
+                handler.removeCallbacks(ticker);
+                releaseCurrent();
+                if (next != null) {
+                    try {
+                        next.release();
+                    } catch (Exception ignored) {
+                    }
+                    next = null;
+                    nextTrack = null;
+                    nextIsRandom = false;
+                }
+            }
+        });
+    }
+
+    /** Chamado pela thread de scan sempre que a biblioteca e reindexada. */
+    public void setLibrary(List<Track> lib) {
+        library = lib == null ? Collections.<Track>emptyList() : lib;
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (started && !released && currentTrack == null && !library.isEmpty()) {
+                    advance();
+                }
+            }
+        });
+    }
+
+    /** Adiciona ao fim da fila; se nada estiver tocando, comeca a tocar. */
+    public void addToQueue(final Track t) {
+        if (t == null) return;
+        // Entra na fila imediatamente (o tamanho devolvido pela API ja conta esta faixa);
+        // o trabalho de player acontece no thread principal.
+        synchronized (queue) {
+            queue.addLast(t);
+        }
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (released) return;
+                if (!started) {
+                    start();
+                } else if (current == null) {
+                    advance();
+                }
+            }
+        });
+    }
+
+    public void pause() {
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (current != null) {
+                    try {
+                        current.pause();
+                    } catch (IllegalStateException ignored) {
+                    }
+                }
+            }
+        });
+    }
+
+    public void resume() {
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (current != null) {
+                    try {
+                        current.start();
+                    } catch (IllegalStateException ignored) {
+                    }
+                }
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ estado
+
+    public Track currentTrack() {
+        return currentTrack;
+    }
+
+    public boolean isRandomMode() {
+        return randomMode;
+    }
+
+    public boolean isPlaying() {
+        MediaPlayer p = current;
+        try {
+            return p != null && p.isPlaying();
+        } catch (IllegalStateException e) {
+            return false;
+        }
+    }
+
+    public int position() {
+        MediaPlayer p = current;
+        try {
+            return p != null ? p.getCurrentPosition() : 0;
+        } catch (IllegalStateException e) {
+            return 0;
+        }
+    }
+
+    public int duration() {
+        MediaPlayer p = current;
+        try {
+            return p != null ? p.getDuration() : 0;
+        } catch (IllegalStateException e) {
+            return 0;
+        }
+    }
+
+    public List<Track> queueSnapshot() {
+        synchronized (queue) {
+            return new ArrayList<>(queue);
+        }
+    }
+
+    public int queueSize() {
+        synchronized (queue) {
+            return queue.size();
+        }
+    }
+
+    // ------------------------------------------------------------------ interno
+
+    private void advance() {
+        if (released) return;
+        Track target = null;
+        synchronized (queue) {
+            if (!queue.isEmpty()) target = queue.pollFirst();
+        }
+        boolean fromQueue = target != null;
+
+        // Se o player preparado e exatamente o proximo (item da fila ou sorteio
+        // ainda valido), promove sem reabrir o arquivo (troca instantanea).
+        if (next != null && nextTrack != null) {
+            boolean promote = (fromQueue && target.id.equals(nextTrack.id))
+                    || (!fromQueue && nextIsRandom);
+            if (promote) {
+                MediaPlayer old = current;
+                current = next;
+                currentTrack = nextTrack;
+                next = null;
+                nextTrack = null;
+                nextIsRandom = false;
+                randomMode = !fromQueue;
+                Log.i(TAG, "troca (preload): " + currentTrack.id);
+                if (old != null) {
+                    try {
+                        old.release();
+                    } catch (Exception ignored) {
+                    }
+                }
+                startCurrent();
+                return;
+            }
+            // O alvo mudou (ex.: fila recebeu item no lugar do sorteio): descarta.
+            try {
+                next.release();
+            } catch (Exception ignored) {
+            }
+            next = null;
+            nextTrack = null;
+            nextIsRandom = false;
+        }
+
+        if (fromQueue) {
+            randomMode = false;
+            currentTrack = target;
+            Log.i(TAG, "fila: " + currentTrack.id + " (restam " + queueSize() + ")");
+        } else {
+            Track r = pickRandom(currentTrack);
+            if (r == null) {
+                releaseCurrent();
+                currentTrack = null;
+                return;
+            }
+            currentTrack = r;
+            randomMode = true;
+            Log.i(TAG, "sorteio: " + r.id);
+        }
+
+        releaseCurrent();
+        try {
+            current = newPlayer(currentTrack);
+        } catch (Exception e) {
+            Log.w(TAG, "falha ao abrir " + currentTrack.id, e);
+            current = null;
+            currentTrack = null;
+            failStreak++;
+            if (failStreak <= 5) {
+                handler.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        advance();
+                    }
+                }, 150);
+            }
+            return;
+        }
+        startCurrent();
+    }
+
+    private void startCurrent() {
+        if (current == null) return;
+        try {
+            current.start();
+            failStreak = 0;
+        } catch (Exception e) {
+            Log.w(TAG, "falha ao iniciar player", e);
+            return;
+        }
+        if (lastCompletionAt > 0L) {
+            Log.i(TAG, "troca executada em " + (SystemClock.elapsedRealtime() - lastCompletionAt)
+                    + " ms apos o fim da faixa anterior");
+            lastCompletionAt = 0L;
+        }
+        // Faixas curtas (<= PRELOAD_MS) ja precisam da proxima preparada agora.
+        try {
+            int dur = current.getDuration();
+            if (dur > 0 && dur <= PRELOAD_MS) prepareNext();
+        } catch (IllegalStateException ignored) {
+        }
+    }
+
+    /** Abre a proxima faixa (proximo da fila ou sorteio) e deixa o player pronto. */
+    private void prepareNext() {
+        if (released || next != null) return;
+        Track t = null;
+        boolean isRandom = false;
+        synchronized (queue) {
+            if (!queue.isEmpty()) t = queue.peekFirst();
+        }
+        if (t == null) {
+            t = pickRandom(currentTrack);
+            isRandom = true;
+        }
+        if (t == null) return;
+        long now = System.currentTimeMillis();
+        if (now - lastPrepareAttempt < 1500L) return;
+        lastPrepareAttempt = now;
+        try {
+            next = newPlayer(t);
+            nextTrack = t;
+            nextIsRandom = isRandom;
+            Log.i(TAG, "preload: proxima aberta (" + (isRandom ? "sorteio" : "fila")
+                    + ") " + t.id);
+        } catch (Exception e) {
+            Log.w(TAG, "preload falhou: " + t.id, e);
+            next = null;
+            nextTrack = null;
+            nextIsRandom = false;
+        }
+    }
+
+    private Track pickRandom(Track exclude) {
+        List<Track> lib = library;
+        int n = lib.size();
+        if (n == 0) return null;
+        if (n == 1) return lib.get(0);
+        for (int i = 0; i < 16; i++) {
+            Track t = lib.get(random.nextInt(n));
+            if (exclude == null || !t.id.equals(exclude.id)) return t;
+        }
+        return lib.get(random.nextInt(n));
+    }
+
+    private MediaPlayer newPlayer(final Track t) throws Exception {
+        final MediaPlayer mp = new MediaPlayer();
+        mp.setAudioAttributes(new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build());
+        if (t.uri != null) {
+            mp.setDataSource(ctx, Uri.parse(t.uri));
+        } else {
+            mp.setDataSource(t.absPath);
+        }
+        mp.prepare();
+        mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
+            @Override
+            public void onCompletion(MediaPlayer p) {
+                if (p == current) {
+                    lastCompletionAt = SystemClock.elapsedRealtime();
+                    advance();
+                }
+            }
+        });
+        mp.setOnErrorListener(new MediaPlayer.OnErrorListener() {
+            @Override
+            public boolean onError(MediaPlayer p, int what, int extra) {
+                Log.w(TAG, "erro player what=" + what + " extra=" + extra
+                        + " em " + t.id + " (" + releaseMode(what) + ")");
+                if (p == current) {
+                    handler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            advance();
+                        }
+                    });
+                }
+                return true;
+            }
+        });
+        return mp;
+    }
+
+    private static String releaseMode(int what) {
+        switch (what) {
+            case MediaPlayer.MEDIA_ERROR_UNKNOWN: return "desconhecido";
+            case MediaPlayer.MEDIA_ERROR_SERVER_DIED: return "servidor morreu";
+            default: return "codigo " + what;
+        }
+    }
+
+    private void releaseCurrent() {
+        MediaPlayer p = current;
+        current = null;
+        if (p != null) {
+            try {
+                p.stop();
+            } catch (Exception ignored) {
+            }
+            try {
+                p.release();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+}

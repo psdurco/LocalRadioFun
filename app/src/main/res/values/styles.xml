@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="LrfTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/lrf_bg</item>
+        <item name="android:colorPrimary">@color/lrf_amber</item>
+        <item name="android:colorAccent">@color/lrf_amber</item>
+        <item name="android:colorPrimaryDark">@color/lrf_bg</item>
+        <item name="android:navigationBarColor">@color/lrf_bg</item>
+        <item name="android:statusBarColor">@color/lrf_bg</item>
+        <item name="android:textColorPrimary">@color/lrf_text</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+    </style>
+
+    <style name="LrfButton" parent="@android:style/Widget.Material.Button">
+        <item name="android:background">@drawable/button_amber</item>
+        <item name="android:textColor">@color/lrf_bg</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:paddingLeft">28dp</item>
+        <item name="android:paddingRight">28dp</item>
+        <item name="android:focusable">true</item>
+    </style>
+</resources>

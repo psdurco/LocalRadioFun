@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="32%" r="82%">
+      <stop offset="0" stop-color="#33210F"/>
+      <stop offset="0.55" stop-color="#1A110A"/>
+      <stop offset="1" stop-color="#0B0806"/>
+    </radialGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFD877"/>
+      <stop offset="0.45" stop-color="#FFB020"/>
+      <stop offset="1" stop-color="#FF7A18"/>
+    </linearGradient>
+    <linearGradient id="txt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE2A6"/>
+      <stop offset="1" stop-color="#FFB020"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)" stroke="#FFB020" stroke-opacity="0.55" stroke-width="8"/>
+
+  <!-- ondas de rádio (esquerda e direita) -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M 351.5 162.6 A 118 118 0 0 1 351.5 301.4" stroke="#FFB020" stroke-width="22"/>
+    <path d="M 160.5 162.6 A 118 118 0 0 0 160.5 301.4" stroke="#FFB020" stroke-width="22"/>
+    <path d="M 379.0 142.6 A 152 152 0 0 1 379.0 321.4" stroke="#FF8A1E" stroke-width="19" stroke-opacity="0.95"/>
+    <path d="M 133.0 142.6 A 152 152 0 0 0 133.0 321.4" stroke="#FF8A1E" stroke-width="19" stroke-opacity="0.95"/>
+    <path d="M 406.5 122.6 A 186 186 0 0 1 406.5 341.4" stroke="#FF4D8D" stroke-width="16" stroke-opacity="0.9"/>
+    <path d="M 105.5 122.6 A 186 186 0 0 0 105.5 341.4" stroke="#FF4D8D" stroke-width="16" stroke-opacity="0.9"/>
+  </g>
+
+  <!-- botão play -->
+  <circle cx="256" cy="232" r="66" fill="url(#amber)"/>
+  <polygon points="238,198 238,266 292,232" fill="#140E08" stroke="#140E08" stroke-width="16" stroke-linejoin="round"/>
+
+  <!-- wordmark -->
+  <text x="256" y="442" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, sans-serif"
+        font-weight="bold" font-size="86" letter-spacing="10" fill="url(#txt)">LRF</text>
+</svg>

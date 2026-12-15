@@ -1,0 +1,71 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Credenciais de assinatura ficam FORA do controle de versao (keystore.properties).
+// Sem o arquivo, a release sai sem assinatura (a debug e assinada com a chave de debug).
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
+android {
+    namespace 'br.com.psdurco.localradiofun'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'br.com.psdurco.localradiofun'
+        // TV Boxes antigas rodam Android 5+; o piso real e Android 5.0 (API 21).
+        minSdk 21
+        // target 30 (Android 11): mantem permissao legada de Bluetooth e
+        // MANAGE_EXTERNAL_STORAGE para acessar SD/SSD externo por File API.
+        targetSdk 30
+        versionCode 3
+        versionName '0.3.0'
+        resourceConfigurations += ['pt-rBR', 'pt', 'en']
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePropsFile.exists()) {
+                storeFile rootProject.file(keystoreProps.getProperty('storeFile'))
+                storePassword keystoreProps.getProperty('storePassword')
+                keyAlias keystoreProps.getProperty('keyAlias')
+                keyPassword keystoreProps.getProperty('keyPassword')
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // Mesmo applicationId da release: comportamento identico ao entregue.
+        }
+        release {
+            minifyEnabled false
+            shrinkResources false
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    // Unica dependencia externa: geracao de QR Code (Java puro, sem AndroidX).
+    implementation 'com.google.zxing:core:3.5.3'
+}

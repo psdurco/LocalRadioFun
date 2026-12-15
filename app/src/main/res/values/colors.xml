@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="lrf_bg">#0E0B08</color>
+    <color name="lrf_bg2">#1A130C</color>
+    <color name="lrf_card">#1C1610</color>
+    <color name="lrf_card2">#241B12</color>
+    <color name="lrf_amber">#FFB020</color>
+    <color name="lrf_amber_dark">#C97F0A</color>
+    <color name="lrf_pink">#FF4D8D</color>
+    <color name="lrf_text">#F5EEE2</color>
+    <color name="lrf_text_dim">#B8AC9C</color>
+    <color name="lrf_text_faint">#7A6F61</color>
+    <color name="lrf_green">#3DDC84</color>
+    <color name="lrf_white">#FFFFFF</color>
+    <color name="lrf_black">#000000</color>
+</resources>

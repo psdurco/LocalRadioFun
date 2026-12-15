@@ -1,0 +1,111 @@
+# Changelog — LRF — Local Radio Fun
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+and the project uses [SemVer](https://semver.org/).
+
+## [0.3.0] — 2026-12-15
+
+### Added
+- **Localization**: the app screen follows the Android system language and the
+  web page follows the browser language — English (`values/`, `app.js` `en`)
+  and Portuguese (`values-pt/`, `app.js` `pt`). All UI strings, including
+  dynamic messages, are translated.
+- **Wi-Fi off / cable-only mode**:
+  - "Cable only" checkbox on the main screen and a Network card on the web
+    page (`POST /api/wifi {"onlyCable": true}`);
+  - preference persisted (`wifi_only_cable`); `WifiOff` turns Wi-Fi off on
+    Android 9 and older and retries whenever Wi-Fi is re-enabled; on
+    Android 10+ it reports the platform restriction ("Wi-Fi on (manual)");
+  - `NetUtil` prefers Ethernet over Wi-Fi and, in cable-only mode, ignores
+    Wi-Fi interfaces entirely (QR/API use the Ethernet address only);
+  - `/api/state` now reports `net.interface`, `net.type` and a `wifi` object
+    (`enabled`, `onlyCable`, `canToggle`); main screen shows Wi-Fi and
+    connection-type pills;
+  - `tools/tvbox_setup.sh --wifi-off` runs `adb shell svc wifi disable` for
+    Android 10+ setups.
+- `CHANGE_WIFI_STATE` permission (normal, install-time).
+- Version 0.3.0 (versionCode 3).
+
+### Changed
+- Screenshots regenerated in English with documentation addresses; queue
+  lines on the TV screen limited to two entries plus "+ N in the queue" so
+  long titles never overlap the credits footer.
+
+### Verified
+- Locale switch on the emulator (en-US and pt-BR): all screen strings in the
+  selected language; web page in English/Portuguese by browser language.
+- Cable-only toggle over the API: `onlyCable` persisted, Wi-Fi pill shows
+  "Wi-Fi on (manual)" on API 30, interface filtering works, Wi-Fi re-enable is
+  retried by the receiver (blocked as expected on API 30); `svc wifi disable`
+  path tested (Wi-Fi off → status pill "Wi-Fi off", interface excluded).
+- Release APK (signed with the project key) installed and tested: 6 MP3
+  library, playback, queue + pre-load and switch timing unchanged.
+
+## [0.2.0] — 2026-12-15
+
+### Added
+- Release signing: a project release keystore (`keystore/lrf-release.jks`,
+  RSA 4096, alias `lrf`, 10,000-day validity) and signed production release
+  APK. `keystore.properties` stays outside git.
+- "Why LRF exists" documentation: a private, 100% indoor, very low-power
+  broadcast for large spaces — play your music on any FM radio, without smart
+  speakers, while respecting local radio regulations.
+- Localized documentation in English (README, CHANGELOG, `docs/TESTING.md`).
+- `public_url` development hook: the QR Code and `/api/state` advertise the
+  host/override address, and the status pill shows that same host.
+- `tools/lan_bridge.py` (LAN bridge for emulator tests) documented.
+
+### Changed
+- Documentation no longer contains any real LAN or emulator addresses:
+  examples use RFC 5737 documentation addresses (e.g. `192.0.2.10`).
+- Screenshots regenerated with documentation addresses (`192.0.2.10`).
+- Version bumped to 0.2.0 (versionCode 2).
+
+### Verified
+- Release APK installed on a fresh install (signature change), permission
+  dialog, MediaStore library (6 MP3), FIFO queue with short clips, pre-load
+  7.5–7.6 s, switch 2 ms, random pick after the queue empties, web page and
+  HTTP API.
+
+## [0.1.0] — 2026-12-15
+
+First functional version of the local radio.
+
+### Added
+- Android APK (pure Java, no AndroidX, minSdk 21) with:
+  - launcher screen with logo, status (network, library, Bluetooth), now
+    playing, queue and QR Code of the local address;
+  - permission request on first run (files/media and Bluetooth), with a
+    fallback to the media dialog on Android TV;
+  - Bluetooth turned off at service start (and again if re-enabled);
+  - foreground service with notification, `START_STICKY` and `BootReceiver`;
+  - HOME/LAUNCHER intent filters to act as the device launcher.
+- `PlaybackEngine`: read-only FIFO queue (no remove/skip), two `MediaPlayer`s
+  with the next file pre-loaded 8 s before the end, promotion of the prepared
+  player on `onCompletion`, random library pick when the queue is empty.
+- `Library`: `.mp3` index on internal storage, SD and external SSD/USB;
+  `allfiles` mode (`MANAGE_EXTERNAL_STORAGE`) and `mediastore` mode
+  (`READ_EXTERNAL_STORAGE`/`READ_MEDIA_AUDIO`); accent-insensitive search;
+  per-folder counts; periodic re-index, button and volume mount/unmount.
+- `HttpServer` (raw ServerSocket, port 8090 with 8090–8099 fallback) and API:
+  `/api/state`, `/api/browse`, `/api/search`, `POST /api/add`,
+  `POST /api/rescan`; protection against unknown ids/path traversal.
+- Embedded HTML5+CSS3+JS web page: now playing with progress, read-only
+  playlist, folder browsing, search, add to queue, refresh library, dark
+  responsive theme, author footer.
+- Visual identity: logo and icon (SVG + PNGs), TV banner, notification icon.
+- Tools: `tools/fetch_test_music.sh` (sample MP3 library),
+  `tools/lan_bridge.py` (LAN bridge for the emulator), `tools/tvbox_setup.sh`
+  (install/permissions/launcher via adb).
+- GitHub Actions CI (debug build), README, TESTING evidence and LICENSE.
+
+### Fixed during development
+- Queue count returned by `/api/add` (synchronized with queueing).
+- Pre-loaded random pick is now promoted on track change (previously it was
+  discarded and re-picked).
+- Boot scan when the media volume is not mounted yet: media broadcast receiver
+  plus 5 s scan retry.
+
+[0.3.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.3.0
+[0.2.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.2.0
+[0.1.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.1.0

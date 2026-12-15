@@ -1,0 +1,227 @@
+# Testing evidence — LRF (v0.1.0 / v0.2.0)
+
+Test environment: Android TV 11 emulator (API 30, x86, 1920×1080, density
+320), `-gpu swiftshader_indirect`; debug build for the v0.1.0 runs and the
+signed release build (v0.2.0) for the final run; test library from
+`tools/fetch_test_music.sh` (6 MP3). Host output: analog motherboard line out
+(alsa_output.pci-0000_00_1f.3.analog-stereo), feeding the transmitter.
+
+Addresses shown in this document are RFC 5737 documentation addresses
+(`192.0.2.x`, `198.51.100.x`); they do not refer to any real machine.
+
+## 1. Permissions and library
+
+- First run: "Permission required" overlay (`docs/screenshots/01-permission.png`).
+- Android TV has no "all files access" screen (`resolveActivity` is null for
+  `ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION`), so the app falls back to
+  `READ_EXTERNAL_STORAGE`: system dialog shown
+  (`docs/screenshots/02-permission-dialog.png`), granted, and the
+  `mediastore` scan indexed the 6 MP3 files:
+
+```
+I LRF-Library: MediaStore: 6 linhas de audio
+I LRF-Library: scan(mediastore): 1 raiz(es), 6 mp3 em 4 ms
+I LRF-Player: sorteio: internal/Eletronica/Thomas Schurger - SoundHelix Song 3.mp3
+```
+
+- Note: files pushed with `adb push` stay at `is_pending=1` in the MediaStore
+  (visible to the shell, hidden from apps). After
+  `adb shell content call --method scan_volume --uri content://media --arg external_primary`
+  they become `is_pending=0` and the app sees them. Files copied by a file
+  manager/MediaScanner on a real device are published normally.
+
+## 2. FIFO queue, pre-load and seamless switch
+
+Short test clips (18–24 s, cut from the test MP3s) under `/sdcard/Teste/`.
+On start the random pick played `Clip 2`; the queue received `Clip 3`,
+`Clip 4` and `Clip 1` through `POST /api/add`.
+
+`/api/state` samples (every 5 s):
+
+```
+13:49:04 | Teste - Clip 2 | pos 10/20 | mode random | queue [Clip 3, Clip 4, Clip 1]
+13:49:14 | Teste - Clip 3 | pos  0/18 | mode queue  | queue [Clip 4, Clip 1]
+13:49:34 | Teste - Clip 4 | pos  2/24 | mode queue  | queue [Clip 1]
+13:49:59 | Teste - Clip 1 | pos  3/22 | mode queue  | queue []
+13:50:19 | Teste - Clip 4 | pos  1/24 | mode random | queue []
+```
+
+`PlaybackEngine` log (v0.1.0 debug build):
+
+```
+16:49:06.339 preload: proxima aberta (fila) ... Clip 3   -> 7.54 s before end
+16:49:13.879 troca (preload): ... Clip 3
+16:49:13.881 troca executada em 2 ms apos o fim da faixa anterior
+16:49:24.355 preload: proxima aberta (fila) ... Clip 4   -> 7.57 s before end
+16:49:31.920 troca (preload): ... Clip 4
+16:49:31.922 troca executada em 1 ms apos o fim da faixa anterior
+16:49:48.377 preload: proxima aberta (fila) ... Clip 1   -> 7.59 s before end
+16:49:55.962 troca (preload): ... Clip 1
+16:49:55.964 troca executada em 1 ms apos o fim da faixa anterior
+16:50:10.402 preload: proxima aberta (sorteio) ... Clip 3
+16:50:18.015 sorteio: ... Clip 4        (fixed release: promotes the preloaded random pick)
+16:50:18.020 troca executada em 6 ms apos o fim da faixa anterior
+```
+
+After that fix:
+
+```
+16:50:48.170 sorteio: Clip 3
+16:50:58.704 preload: proxima aberta (sorteio) Clip 1
+16:51:06.237 troca (preload): Clip 1
+16:51:06.238 troca executada em 1 ms apos o fim da faixa anterior
+```
+
+Release build (v0.2.0, signed) — same test, queue filled with Clip 1, 2, 4
+while Clip 3 played by random:
+
+```
+19:37:48.060 sorteio: internal/Teste/Teste - Clip 3.mp3
+19:37:58.591 preload: proxima aberta (sorteio) ... Clip 1
+19:38:06.125 troca (preload): ... Clip 1
+19:38:06.128 troca executada em 2 ms apos o fim da faixa anterior
+19:38:20.622 preload: proxima aberta (fila) ... Clip 2   -> 7.56 s before end
+19:38:28.180 troca (preload): ... Clip 2
+19:38:28.181 troca executada em 2 ms apos o fim da faixa anterior
+19:38:40.641 preload: proxima aberta (fila) ... Clip 4   -> 7.60 s before end
+19:38:48.240 troca (preload): ... Clip 4
+19:38:48.242 troca executada em 2 ms apos o fim da faixa anterior
+19:39:04.663 preload: proxima aberta (sorteio) ... Clip 2
+```
+
+Results: order preserved (3 → 1 → 2 → 4); each track leaves the queue when it
+starts; pre-load 7.5–7.6 s ahead (target 5–10 s); switch 1–2 ms; random mode
+resumes when the queue empties.
+
+## 3. API and web page
+
+- `/api/browse?path=` → roots; `path=internal` → `Classico` (2), `Eletronica`
+  (3), `Jazz` (1) with recursive counts.
+- `/api/search?q=jazz` → folder `internal/Jazz` + track
+  `Sidney Bechet - I Got Rhythm`.
+- `POST /api/add` with a valid id → `{"ok":true,"title":...,"queue":N}`,
+  duplicates allowed; unknown id and `internal/../etc/passwd` →
+  `{"ok":false,"error":"faixa nao encontrada"}`; unknown route → 404.
+- Web page exercised in a real browser (Chrome through the host bridge):
+  - click "Armazenamento interno" → lists the 3 folders;
+  - open "Jazz" → "Sidney Bechet - I Got Rhythm";
+  - "+ Adicionar" → toast "Adicionado à fila: ..." and the item appears in
+    `#queueList` (count 3);
+  - search "bechet" → result with breadcrumb "Resultados da busca";
+  - screenshots: `docs/screenshots/04-web-desktop.png` and `05-web-mobile.png`.
+
+## 4. Main screen (TV)
+
+- `docs/screenshots/03-main-tv.png`: LRF logo, "Em rede · 192.0.2.10"
+  (documentation address), "Biblioteca: 6 MP3", "BT desligado", now playing
+  with folder and mode, progress/times, queue, QR Code for
+  `http://192.0.2.10:8090`, author footer and version v0.2.0.
+
+## 5. Launcher and boot
+
+- `cmd package set-home-activity .../.MainActivity` → `Success`;
+  `query-activities MAIN + HOME + DEFAULT` lists LRF (together with
+  `com.google.android.tvlauncher` and `FallbackHome`).
+- On Android TV the Google launcher keeps resolving HOME even with
+  `android.app.role.HOME` granted and the preferred activity pointing to LRF;
+  after `pm disable-user --user 0 com.google.android.tvlauncher`,
+  `resolve-activity MAIN/HOME` returns
+  `br.com.psdurco.localradiofun/.MainActivity` and HOME opens LRF.
+- Boot with the Google launcher disabled:
+
+```
+I ActivityTaskManager: START u0 {act=MAIN cat=[HOME] ... cmp=br.com.psdurco.localradiofun/.MainActivity} from uid 0
+I LRF-Http: HTTP ouvindo em 0.0.0.0:8090
+I LRF-Boot: boot recebido (android.intent.action.BOOT_COMPLETED)
+ServiceRecord{... localradiofun/.RadioService} isForeground=true foregroundId=1
+mResumedActivity: br.com.psdurco.localradiofun/.MainActivity
+/api/state: tracks 6, playing true
+```
+
+- Finding and fix: at cold boot the MediaStore still answered
+  `Volume external_primary not found` (volume not mounted yet), leaving the
+  library empty until the next cycle. Added a receiver for
+  `MEDIA_MOUNTED`/`MEDIA_SCANNER_FINISHED`/`MEDIA_UNMOUNTED` and a 5 s scan
+  retry when the last scan failed.
+
+## 6. Bluetooth
+
+- Emulator: the adapter exists and is off → screen shows "BT desligado";
+  `LRF-Bluetooth` logs the disable attempt at service start and in the
+  `STATE_ON` receiver. The emulator radio cannot be turned on, so turning off
+  an enabled adapter was not measured here; on real hardware the path is
+  `BluetoothOff.disable` (same code).
+
+## 7. Release build (v0.2.0 / v0.3.0)
+
+- Keystore: `keystore/lrf-release.jks`, RSA 4096, alias `lrf`, 10,000 days,
+  DN `CN=Paulo S. Durco, OU=LRF - Local Radio Fun, O=PSDurco, L=Santa Barbara d Oeste, ST=SP, C=BR`;
+  certificate SHA-256 `53:CA:4E:10:…:F8:E9`.
+- `apksigner verify` → valid signature; `applicationId` unchanged
+  (`br.com.psdurco.localradiofun`), versionName 0.3.0 (versionCode 3).
+- Installed over the previous release build (same key), permission dialog →
+  grant, library 6 MP3, playback, queue test (section 2), web page and API
+  confirmed; screenshots regenerated in English with documentation
+  addresses.
+
+
+
+- Keystore: `keystore/lrf-release.jks`, RSA 4096, alias `lrf`, 10,000 days,
+  DN `CN=Paulo S. Durco, OU=LRF - Local Radio Fun, O=PSDurco, L=Santa Barbara d Oeste, ST=SP, C=BR`;
+  certificate SHA-256 `53:CA:4E:10:…:F8:E9`.
+- `apksigner verify` → valid signature; `applicationId` unchanged
+  (`br.com.psdurco.localradiofun`), versionName 0.2.0 (versionCode 2).
+- Installed as a fresh install (debug signature removed first), permission
+  dialog → grant, library 6 MP3, playback, queue test (section 2), web page
+  and API confirmed; screenshots regenerated with documentation addresses.
+
+## 8. LAN access with an emulator (NAT)
+
+The emulator uses a NATed guest network; the guest address is not reachable
+from the LAN (example guest address: `192.0.2.16`). To test with a phone on
+the LAN:
+
+```
+adb forward tcp:8090 tcp:8090
+python3 tools/lan_bridge.py 8089 8090          # 0.0.0.0:8089 -> 127.0.0.1:8090 on the host
+adb shell am start -n br.com.psdurco.localradiofun/.MainActivity \
+    --es public_url http://192.0.2.10:8089
+```
+
+`curl http://192.0.2.10:8089/api/state` (documentation address) returned 200
+with the full state through the host bridge. On a real device the QR uses the
+device's own LAN address and none of this is needed.
+
+
+## 9. Localization (v0.3.0)
+
+- Emulator locale en-US (before): main screen and web page served English
+  strings ("Now playing", "Permissions required", "BT off", "Cable only",
+  "Next in the queue", …); web page with `navigator.language` en-US shows
+  "on air / Refresh / Now playing".
+- System locale switched to pt-BR through TV Settings (`LanguageActivity`):
+  after returning to the app, all screen strings appear in Portuguese
+  ("Tocando agora", "Próximas na fila", "BT desligado", "Wi-Fi ligado",
+  "Usar só cabo", "Acesse pelo celular ou tablet"); web page with browser
+  language pt-BR shows "no ar / Atualizar / Tocando agora / Rede".
+- Locale restored to en-US afterwards.
+
+## 10. Wi-Fi off / cable-only (v0.3.0)
+
+Tested on the emulator (API 30, Wi-Fi `wlan0` as 192.0.2.16, no Ethernet):
+
+- `POST /api/wifi {"onlyCable": true}` → `{"ok":true,"onlyCable":true,
+  "canToggle":false}`; `wifi_only_cable=true` logged; log line
+  `LRF-Wifi: Android 10+ nao permite desligar o Wi-Fi pelo app`.
+- State after enabling: `wifi {enabled:true, onlyCable:true, canToggle:false}`,
+  `net.interface=null, net.type=null` (Wi-Fi ignored; no Ethernet present, so
+  without the dev `public_url` override the QR is hidden). Screen shows
+  "Wi-Fi on (manual)" and the checked "Cable only" box.
+- `POST /api/wifi {"onlyCable": false}` → back to `wlan0`/`wifi`.
+- With `onlyCable=true`, `adb shell svc wifi disable` → `wifi.enabled=false`;
+  `svc wifi enable` → receiver logs
+  `Wi-Fi religado com 'so cabo' ativo — tentando desligar de novo` and calls
+  `WifiOff.disable` again (blocked on API 30 as expected).
+- On Android 9 and older `WifiManager.setWifiEnabled(false)` is allowed, so
+  the same code path turns Wi-Fi off (cannot be exercised on API 30; the call
+  is guarded by `Build.VERSION.SDK_INT < 29`).

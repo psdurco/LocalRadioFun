@@ -1,0 +1,5 @@
+// LRF — Local Radio Fun — build raiz.
+// Java puro, sem AndroidX: APK pequeno e compatível com TV Boxes antigas.
+plugins {
+    id 'com.android.application' version '8.9.2' apply false
+}

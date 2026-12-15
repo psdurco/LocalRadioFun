@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 420" width="1400" height="420">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="32%" r="82%">
+      <stop offset="0" stop-color="#33210F"/>
+      <stop offset="0.55" stop-color="#1A110A"/>
+      <stop offset="1" stop-color="#0B0806"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#FFB020" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#FFB020" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFD877"/>
+      <stop offset="0.45" stop-color="#FFB020"/>
+      <stop offset="1" stop-color="#FF7A18"/>
+    </linearGradient>
+    <linearGradient id="txt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE2A6"/>
+      <stop offset="1" stop-color="#FFB020"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="2" y="2" width="1396" height="416" rx="48" fill="#0E0B08" stroke="#FFB020" stroke-opacity="0.28" stroke-width="2"/>
+  <ellipse cx="300" cy="210" rx="360" ry="240" fill="url(#glow)"/>
+
+  <!-- ícone -->
+  <g transform="translate(44, 42) scale(0.656)">
+    <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)" stroke="#FFB020" stroke-opacity="0.55" stroke-width="8"/>
+    <g fill="none" stroke-linecap="round">
+      <path d="M 351.5 162.6 A 118 118 0 0 1 351.5 301.4" stroke="#FFB020" stroke-width="22"/>
+      <path d="M 160.5 162.6 A 118 118 0 0 0 160.5 301.4" stroke="#FFB020" stroke-width="22"/>
+      <path d="M 379.0 142.6 A 152 152 0 0 1 379.0 321.4" stroke="#FF8A1E" stroke-width="19" stroke-opacity="0.95"/>
+      <path d="M 133.0 142.6 A 152 152 0 0 0 133.0 321.4" stroke="#FF8A1E" stroke-width="19" stroke-opacity="0.95"/>
+      <path d="M 406.5 122.6 A 186 186 0 0 1 406.5 341.4" stroke="#FF4D8D" stroke-width="16" stroke-opacity="0.9"/>
+      <path d="M 105.5 122.6 A 186 186 0 0 0 105.5 341.4" stroke="#FF4D8D" stroke-width="16" stroke-opacity="0.9"/>
+    </g>
+    <circle cx="256" cy="232" r="66" fill="url(#amber)"/>
+    <polygon points="238,198 238,266 292,232" fill="#140E08" stroke="#140E08" stroke-width="16" stroke-linejoin="round"/>
+    <text x="256" y="442" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, sans-serif"
+          font-weight="bold" font-size="86" letter-spacing="10" fill="url(#txt)">LRF</text>
+  </g>
+
+  <!-- wordmark -->
+  <text x="418" y="214" font-family="DejaVu Sans, Liberation Sans, sans-serif" font-weight="bold"
+        font-size="172" letter-spacing="10" fill="url(#txt)">LRF</text>
+  <text x="428" y="278" font-family="DejaVu Sans, Liberation Sans, sans-serif" font-weight="bold"
+        font-size="42" letter-spacing="15" fill="#F5EEE2">LOCAL RADIO FUN</text>
+  <rect x="430" y="300" width="520" height="3" rx="1.5" fill="url(#amber)" opacity="0.8"/>
+  <text x="428" y="350" font-family="DejaVu Sans, Liberation Sans, sans-serif"
+        font-size="31" fill="#B8AC9C">Sua rádio. Sua casa. Sua playlist.</text>
+  <text x="428" y="392" font-family="DejaVu Sans, Liberation Sans, sans-serif" font-weight="bold"
+        font-size="22" letter-spacing="3" fill="#FFB020" opacity="0.9">FM 108.0 MHz · SERVIDOR HTTP LOCAL</text>
+</svg>

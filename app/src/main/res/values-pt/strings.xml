@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Local Radio Fun</string>
+    <string name="app_name_full">LRF — Local Radio Fun</string>
+    <string name="service_channel_name">LRF — Rádio local</string>
+    <string name="service_channel_desc">Mantém a rádio, o servidor e a fila tocando</string>
+    <string name="service_notif_title">LRF — Local Radio Fun no ar</string>
+    <string name="service_notif_text">Servidor local ativo na porta %1$d</string>
+
+    <string name="brand_lrf">LRF</string>
+    <string name="brand_name">Local Radio Fun</string>
+    <string name="brand_tagline">Sua rádio. Sua casa. Sua playlist.</string>
+    <string name="credit">Paulo S. Durço · github.com/psdurco · linkedin.com/in/psdurco</string>
+
+    <string name="qr_scan_hint">Aponte a câmera do celular para o QR Code e adicione músicas à fila</string>
+    <string name="qr_title">Acesse pelo celular ou tablet</string>
+    <string name="no_network">Sem rede — conecte o aparelho (Wi-Fi ou cabo de rede) para exibir o QR Code</string>
+    <string name="now_playing">Tocando agora</string>
+    <string name="nothing_playing">Nenhuma música na biblioteca</string>
+    <string name="radio_mode">Modo rádio · sorteio aleatório</string>
+    <string name="mode_radio_suffix"> · Modo rádio (sorteio)</string>
+    <string name="queue_title">Próximas na fila</string>
+    <string name="queue_empty">Fila vazia — a próxima música será sorteada do acervo</string>
+    <string name="queue_more">+ %1$d na fila</string>
+    <string name="permission_title">Permissões necessárias</string>
+    <string name="permission_files">Acesso aos seus MP3 — no armazenamento interno, cartão SD ou SSD externo.</string>
+    <string name="permission_bt">Bluetooth — para desligar o Bluetooth do aparelho ao iniciar (opcional em aparelhos sem Bluetooth).</string>
+    <string name="permission_grant">Conceder acesso aos arquivos</string>
+    <string name="permission_waiting">Aguardando permissão…</string>
+    <string name="permission_denied">Permita o acesso em Configurações › Apps › LRF › Permissões</string>
+    <string name="library_label">Biblioteca</string>
+    <string name="scanning_suffix"> · indexando…</string>
+    <string name="waiting_network">Aguardando rede…</string>
+    <string name="status_bluetooth_on">BT ligado</string>
+    <string name="status_bluetooth_off">BT desligado</string>
+    <string name="status_no_bluetooth">Sem BT</string>
+    <string name="status_online">Em rede</string>
+    <string name="status_offline">Sem rede</string>
+
+    <string name="status_wifi_on">Wi-Fi ligado</string>
+    <string name="status_wifi_off">Wi-Fi desligado</string>
+    <string name="status_wifi_none">Sem Wi-Fi</string>
+    <string name="status_wifi_manual">Wi-Fi ligado (manual)</string>
+    <string name="net_type_wifi">Wi-Fi</string>
+    <string name="net_type_ethernet">Ethernet</string>
+    <string name="cable_only">Usar só cabo</string>
+</resources>

@@ -1,0 +1,27 @@
+# LRF — Local Radio Fun — local build/config (do not commit)
+
+# Credenciais de assinatura (fora do controle de versao)
+local.properties
+keystore.properties
+keystore/*.jks
+keystore/*.keystore
+*.jks
+*.keystore
+
+# Build output
+.gradle/
+build/
+app/build/
+captures/
+*.iml
+.idea/
+.DS_Store
+
+# Distribution artifacts (published as GitHub Release assets instead)
+dist/
+
+# Biblioteca de MP3 baixada para testes locais (usar tools/fetch_test_music.sh)
+test-music/
+
+# Local agent notes (not part of the published repository)
+AGENTS.md
