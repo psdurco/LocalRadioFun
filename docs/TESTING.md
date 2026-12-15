@@ -225,3 +225,34 @@ Tested on the emulator (API 30, Wi-Fi `wlan0` as 192.0.2.16, no Ethernet):
 - On Android 9 and older `WifiManager.setWifiEnabled(false)` is allowed, so
   the same code path turns Wi-Fi off (cannot be exercised on API 30; the call
   is guarded by `Build.VERSION.SDK_INT < 29`).
+
+
+## 11. DJ name and responsive web page (v0.4.0)
+
+API (`/api/add`):
+- no `dj` or blank `dj` → `{"ok":false,"error":"dj_required"}` (no queue change);
+- `{"id":..., "dj":"  psdurco\u0001  "}` → `{"ok":true,"dj":"psdurco",...}` (trimmed, control chars removed);
+- a 40-char name is cut to 24 chars;
+- `/api/state` returns `current.dj` and `queue[].dj`.
+
+Web page (real browser, `browser-use` Chrome with CDP device metrics):
+- New "Name" field (`#djName`, maxlength 24, placeholder "Seu nome" / "Your
+  name"). With an empty name, clicking `+ Adicionar` does not call
+  `/api/add`: the field is marked invalid, receives focus and the toast says
+  "Preencha o nome para adicionar músicas." — queue count stays 0.
+- Typing `psdurco` stores `localStorage['lrf_dj_name'] = 'psdurco'`; adding
+  then shows the toast "Adicionado à fila: Sidney Bechet - I Got Rhythm - DJ
+  pscurco" and the playlist entry "Sidney Bechet - I Got Rhythm - DJ pscurco".
+- After `location.reload()` the field is pre-filled with the saved name.
+- Now playing and queue items display `<title> - DJ <name>`; a random pick
+  displays `<title> - DJ LRFun`.
+- Responsive check (device metrics 1x, mobile emulation below 820 px):
+  widths 320, 360, 412, 480, 600, 768, 820, 900, 1024, 1280, 1440 and 1920 —
+  `documentElement.scrollWidth == innerWidth` and no element extends beyond
+  the viewport in any of them.
+
+Playback with DJs (release build, short clips): queue received Clip 1/ana,
+Clip 2/bruno, Clip 4/carla while Clip 1 played by random (DJ LRFun). States
+showed Clip 1 → DJ ana, Clip 2 → DJ bruno, Clip 4 → DJ carla, each leaving the
+queue as it started; pre-load 7.53 s / 7.55 s / 7.59 s, switch 2 ms; after the
+queue emptied it returned to random with DJ LRFun.

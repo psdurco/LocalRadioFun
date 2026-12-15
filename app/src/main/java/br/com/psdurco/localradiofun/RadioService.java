@@ -67,6 +67,7 @@ public class RadioService extends Service implements HttpServer.Api {
         public int position;
         public int duration;
         public List<String> queue = new ArrayList<>();
+        public String trackDj;
         public String iface;
         public String ifaceType;
         public boolean cableOnly;
@@ -408,14 +409,15 @@ public class RadioService extends Service implements HttpServer.Api {
         s.btStatus = BluetoothOff.status(this);
         Track t = engine.currentTrack();
         if (t != null) {
-            s.trackTitle = t.title;
+            s.trackDj = engine.currentDj();
+            s.trackTitle = displayTitle(t.title, s.trackDj);
             s.folderName = t.folderName;
         }
         s.randomMode = engine.isRandomMode();
         s.position = engine.position();
         s.duration = engine.duration();
-        for (Track q : engine.queueSnapshot()) {
-            s.queue.add(q.title);
+        for (PlaybackEngine.Entry e : engine.queueSnapshot()) {
+            s.queue.add(displayTitle(e.track.title, e.dj));
         }
         return s;
     }
@@ -433,12 +435,17 @@ public class RadioService extends Service implements HttpServer.Api {
                 JSONObject c = library.trackJson(cur);
                 c.put("position", engine.position());
                 c.put("duration", engine.duration());
+                c.put("dj", engine.currentDj());
                 o.put("current", c);
             } else {
                 o.put("current", JSONObject.NULL);
             }
             JSONArray q = new JSONArray();
-            for (Track t : engine.queueSnapshot()) q.put(library.trackJson(t));
+            for (PlaybackEngine.Entry e : engine.queueSnapshot()) {
+                JSONObject item = library.trackJson(e.track);
+                item.put("dj", e.dj);
+                q.put(item);
+            }
             o.put("queue", q);
 
             JSONObject lib = new JSONObject();
@@ -501,21 +508,56 @@ public class RadioService extends Service implements HttpServer.Api {
         }
     }
 
+    /** "Titulo - DJ Nome" (sem DJ, so o titulo). */
+    static String displayTitle(String title, String dj) {
+        if (dj == null || dj.isEmpty()) return title;
+        return title + " - DJ " + dj;
+    }
+
     @Override
-    public String add(String id) {
+    public String add(String body) {
         try {
+            JSONObject req = new JSONObject(body == null || body.isEmpty() ? "{}" : body);
+            String id = req.optString("id", null);
+            String dj = cleanDj(req.optString("dj", ""));
+            if (dj.isEmpty()) {
+                return new JSONObject().put("ok", false).put("error", "dj_required").toString();
+            }
             Track t = library.resolve(id);
             if (t == null) {
                 return new JSONObject().put("ok", false)
                         .put("error", "faixa nao encontrada").toString();
             }
-            engine.addToQueue(t);
+            engine.addToQueue(t, dj);
             return new JSONObject().put("ok", true)
                     .put("title", t.title)
+                    .put("dj", dj)
                     .put("queue", engine.queueSize()).toString();
         } catch (JSONException e) {
             return "{\"ok\":false}";
         }
+    }
+
+    /** Limpa o nome do DJ: sem controles, espacos colapsados, maximo 24 caracteres. */
+    private static String cleanDj(String raw) {
+        if (raw == null) return "";
+        StringBuilder sb = new StringBuilder();
+        boolean space = false;
+        for (int i = 0; i < raw.length() && sb.length() < 24; i++) {
+            char c = raw.charAt(i);
+            if (Character.isISOControl(c)) continue;
+            if (Character.isWhitespace(c)) {
+                space = sb.length() > 0;
+                continue;
+            }
+            if (space) {
+                sb.append(' ');
+                space = false;
+                if (sb.length() >= 24) break;
+            }
+            sb.append(c);
+        }
+        return sb.toString().trim();
     }
 
     @Override

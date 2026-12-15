@@ -35,7 +35,7 @@ public final class HttpServer {
 
         String search(String q);
 
-        String add(String id);
+        String add(String body);
 
         String rescan();
 
@@ -204,14 +204,13 @@ public final class HttpServer {
         } else if (get && "/api/search".equals(path)) {
             sendJson(out, 200, api.search(param(query, "q")));
         } else if (post && "/api/add".equals(path)) {
-            String id = null;
             try {
-                id = new JSONObject(body).optString("id", null);
+                new JSONObject(body == null || body.isEmpty() ? "{}" : body);
             } catch (Exception e) {
                 sendJson(out, 400, "{\"error\":\"json invalido\"}");
                 return;
             }
-            sendJson(out, 200, api.add(id));
+            sendJson(out, 200, api.add(body));
         } else if (post && "/api/rescan".equals(path)) {
             sendJson(out, 200, api.rescan());
         } else if (post && "/api/wifi".equals(path)) {

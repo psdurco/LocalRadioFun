@@ -259,7 +259,7 @@ public final class Library {
         LinkedHashMap<String, Root> map = new LinkedHashMap<>();
         File ext = Environment.getExternalStorageDirectory();
         if (ext != null && ext.isDirectory()) {
-            map.put(canon(ext), new Root("internal", "Armazenamento interno", ext));
+            map.put(canon(ext), new Root("internal", ctx.getString(R.string.root_internal), ext));
         }
         List<File> candidates = new ArrayList<>();
         // Volumes externos que o sistema entregou ao app (cartao SD / SSD USB).
@@ -298,11 +298,15 @@ public final class Library {
         return new ArrayList<>(map.values());
     }
 
-    private static String labelFor(String volumeName) {
-        if (volumeName.matches("[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}")) return "Cartao SD / USB " + volumeName;
+    private String labelFor(String volumeName) {
+        if (volumeName.matches("[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}")) {
+            return ctx.getString(R.string.root_sd_usb, volumeName);
+        }
         String low = volumeName.toLowerCase(Locale.ROOT);
-        if (low.contains("usb") || low.contains("ssd")) return "Armazenamento USB (" + volumeName + ")";
-        return "Volume externo (" + volumeName + ")";
+        if (low.contains("usb") || low.contains("ssd")) {
+            return ctx.getString(R.string.root_usb, volumeName);
+        }
+        return ctx.getString(R.string.root_volume, volumeName);
     }
 
     private static String canon(File f) {

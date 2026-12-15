@@ -80,6 +80,11 @@ licence, use the app as a local player and web playlist instead.
     network cable alone. Android 10+ does not let regular apps toggle Wi-Fi —
     there the screen marks "Wi-Fi on (manual)" and the setup script can
     disable it over adb (`svc wifi disable`, see below).
+11. **DJ name**: the web page has a **Name** field (saved in the phone's
+    browser and required before adding a song). The chosen name travels with
+    the song and is shown everywhere the title appears — TV screen, web page
+    and playlist — as `<song> - DJ <name>`. Songs picked at random by the
+    radio itself show `DJ LRFun`.
 
 ## Screenshots
 
@@ -131,7 +136,9 @@ licence, use the app as a local player and web playlist instead.
   `troca executada em N ms`.
 - **Read-only queue in the API**: only `POST /api/add` exists; there is no
   remove/skip endpoint. The current song leaves the queue (FIFO) when it
-  starts.
+  starts. Each queue entry stores the DJ name (`PlaybackEngine.Entry`), so
+  the chooser travels with the song through pre-load and promotion; random
+  picks use `DJ LRFun`.
 - **Two library sources**:
   - `allfiles` — with `MANAGE_EXTERNAL_STORAGE` (Android 11+ "all files
     access"), walks `File` roots: internal storage (`/storage/emulated/0`) plus
@@ -281,9 +288,13 @@ documentation address, RFC 5737).
 - **Now playing**: title, folder/genre, progress bar and time.
 - **Playlist**: read-only; shows the upcoming songs (🔒 "each song leaves the
   queue as it starts").
-- **Add music**: folder browsing (with MP3 counts per folder and subfolder)
-  and **search** by folder or song name.
-- `+ Adicionar` appends the song to the end of the queue.
+- **Add music**: **Name** field (required to add a song; remembered in the
+  browser via `localStorage`), folder browsing (with MP3 counts per folder
+  and subfolder) and **search** by folder or song name.
+- `+ Adicionar` appends the song to the end of the queue with the DJ name
+  (`<song> - DJ <name>`); the queue is shown everywhere with the DJ name.
+- Fluid/responsive layout (CSS `clamp()`, single column below 880 px, tested
+  from 320 px to 1920 px wide).
 - **↻ Atualizar** re-indexes the library.
 - Dark, responsive theme, no external libraries (everything is served by the
   APK).
@@ -298,13 +309,14 @@ documentation address, RFC 5737).
 | GET | `/api/state` | now playing, queue, library, network, Bluetooth |
 | GET | `/api/browse?path=` | folders and tracks of a path (`""` = roots) |
 | GET | `/api/search?q=` | folders and tracks matching the query (accent/case insensitive) |
-| POST | `/api/add` `{"id":"..."}` | append track to the end of the queue |
+| POST | `/api/add` `{"id":"...","dj":"name"}` | append track to the end of the queue (`dj` is required, max 24 chars; error `dj_required` when missing) |
 | POST | `/api/rescan` | re-index the library |
 | POST | `/api/wifi` `{"onlyCable":true}` | cable-only mode: ignores Wi-Fi (and tries to turn it off where allowed) |
 
 There is no remove/skip route: the queue is immutable by design.
 `/api/state` also reports `net.interface`, `net.type` (`wifi`/`ethernet`) and a
-`wifi` object (`enabled`, `onlyCable`, `canToggle`).
+`wifi` object (`enabled`, `onlyCable`, `canToggle`); `current` and every
+`queue` item carry a `dj` field (`"LRFun"` for random picks).
 
 Examples (documentation address, RFC 5737):
 
@@ -313,7 +325,7 @@ curl http://192.0.2.10:8090/api/state
 curl "http://192.0.2.10:8090/api/browse?path=internal/Jazz"
 curl "http://192.0.2.10:8090/api/search?q=bechet"
 curl -X POST -H 'Content-Type: application/json' \
-     -d '{"id":"internal/Jazz/Sidney Bechet - I Got Rhythm.mp3"}' \
+     -d '{"id":"internal/Jazz/Sidney Bechet - I Got Rhythm.mp3","dj":"psdurco"}' \
      http://192.0.2.10:8090/api/add
 ```
 

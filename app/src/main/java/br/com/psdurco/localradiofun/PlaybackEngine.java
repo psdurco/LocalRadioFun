@@ -25,6 +25,8 @@ import java.util.Random;
  *    (dois MediaPlayers: "current" e "next"). Na troca o player preparado ja
  *    esta pronto, sem impressao de lag.
  *  - Fila vazia -> sorteia um MP3 aleatorio do acervo (sem repetir o atual).
+ *  - Cada item da fila guarda o DJ (nome de quem escolheu a musica); o
+ *    sorteio aleatorio usa "DJ LRFun".
  *
  * Todos os metodos de estado rodam no thread principal (Handler main).
  */
@@ -33,19 +35,34 @@ public final class PlaybackEngine {
     /** Antecedencia com que a proxima faixa e aberta (dentro da faixa pedida: 5-10 s). */
     public static final long PRELOAD_MS = 8000L;
     private static final long TICK_MS = 500L;
+    /** "DJ" dos sorteios automaticos (nao ha pessoa escolhendo): "DJ LRFun". */
+    public static final String DJ_RADIO = "LRFun";
+
+    /** Item da fila: a faixa + o nome de quem a escolheu (DJ). */
+    public static final class Entry {
+        public final Track track;
+        public final String dj;
+
+        public Entry(Track track, String dj) {
+            this.track = track;
+            this.dj = dj == null ? "" : dj;
+        }
+    }
 
     private final Context ctx;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final ArrayDeque<Track> queue = new ArrayDeque<>();
+    private final ArrayDeque<Entry> queue = new ArrayDeque<>();
     private final Random random = new Random();
 
     private volatile List<Track> library = Collections.emptyList();
     private volatile Track currentTrack;
+    private volatile String currentDj = "";
     private volatile boolean randomMode = false;
 
     private MediaPlayer current;
     private MediaPlayer next;
     private Track nextTrack;
+    private String nextDj = "";
     private boolean nextIsRandom = false;
     private long lastPrepareAttempt = 0L;
     private int failStreak = 0;
@@ -100,6 +117,7 @@ public final class PlaybackEngine {
                     }
                     next = null;
                     nextTrack = null;
+                    nextDj = "";
                     nextIsRandom = false;
                 }
             }
@@ -119,13 +137,14 @@ public final class PlaybackEngine {
         });
     }
 
-    /** Adiciona ao fim da fila; se nada estiver tocando, comeca a tocar. */
-    public void addToQueue(final Track t) {
+    /** Adiciona ao fim da fila (com o DJ que escolheu); se nada estiver tocando, comeca a tocar. */
+    public void addToQueue(final Track t, String dj) {
         if (t == null) return;
+        final Entry entry = new Entry(t, dj);
         // Entra na fila imediatamente (o tamanho devolvido pela API ja conta esta faixa);
         // o trabalho de player acontece no thread principal.
         synchronized (queue) {
-            queue.addLast(t);
+            queue.addLast(entry);
         }
         handler.post(new Runnable() {
             @Override
@@ -174,6 +193,11 @@ public final class PlaybackEngine {
         return currentTrack;
     }
 
+    /** Nome do DJ da faixa atual ("" se nao houver). */
+    public String currentDj() {
+        return currentDj;
+    }
+
     public boolean isRandomMode() {
         return randomMode;
     }
@@ -205,7 +229,7 @@ public final class PlaybackEngine {
         }
     }
 
-    public List<Track> queueSnapshot() {
+    public List<Entry> queueSnapshot() {
         synchronized (queue) {
             return new ArrayList<>(queue);
         }
@@ -221,7 +245,7 @@ public final class PlaybackEngine {
 
     private void advance() {
         if (released) return;
-        Track target = null;
+        Entry target = null;
         synchronized (queue) {
             if (!queue.isEmpty()) target = queue.pollFirst();
         }
@@ -230,17 +254,20 @@ public final class PlaybackEngine {
         // Se o player preparado e exatamente o proximo (item da fila ou sorteio
         // ainda valido), promove sem reabrir o arquivo (troca instantanea).
         if (next != null && nextTrack != null) {
-            boolean promote = (fromQueue && target.id.equals(nextTrack.id))
+            boolean promote = (fromQueue && target.track.id.equals(nextTrack.id))
                     || (!fromQueue && nextIsRandom);
             if (promote) {
                 MediaPlayer old = current;
                 current = next;
                 currentTrack = nextTrack;
+                currentDj = nextDj;
                 next = null;
                 nextTrack = null;
+                nextDj = "";
                 nextIsRandom = false;
                 randomMode = !fromQueue;
-                Log.i(TAG, "troca (preload): " + currentTrack.id);
+                Log.i(TAG, "troca (preload): " + currentTrack.id
+                        + (currentDj.isEmpty() ? "" : " [DJ " + currentDj + "]"));
                 if (old != null) {
                     try {
                         old.release();
@@ -257,21 +284,26 @@ public final class PlaybackEngine {
             }
             next = null;
             nextTrack = null;
+            nextDj = "";
             nextIsRandom = false;
         }
 
         if (fromQueue) {
             randomMode = false;
-            currentTrack = target;
-            Log.i(TAG, "fila: " + currentTrack.id + " (restam " + queueSize() + ")");
+            currentTrack = target.track;
+            currentDj = target.dj;
+            Log.i(TAG, "fila: " + currentTrack.id + " [DJ " + currentDj + "] (restam "
+                    + queueSize() + ")");
         } else {
             Track r = pickRandom(currentTrack);
             if (r == null) {
                 releaseCurrent();
                 currentTrack = null;
+                currentDj = "";
                 return;
             }
             currentTrack = r;
+            currentDj = DJ_RADIO;
             randomMode = true;
             Log.i(TAG, "sorteio: " + r.id);
         }
@@ -283,6 +315,7 @@ public final class PlaybackEngine {
             Log.w(TAG, "falha ao abrir " + currentTrack.id, e);
             current = null;
             currentTrack = null;
+            currentDj = "";
             failStreak++;
             if (failStreak <= 5) {
                 handler.postDelayed(new Runnable() {
@@ -323,12 +356,18 @@ public final class PlaybackEngine {
     private void prepareNext() {
         if (released || next != null) return;
         Track t = null;
+        String dj = "";
         boolean isRandom = false;
         synchronized (queue) {
-            if (!queue.isEmpty()) t = queue.peekFirst();
+            Entry head = queue.peekFirst();
+            if (head != null) {
+                t = head.track;
+                dj = head.dj;
+            }
         }
         if (t == null) {
             t = pickRandom(currentTrack);
+            dj = DJ_RADIO;
             isRandom = true;
         }
         if (t == null) return;
@@ -338,13 +377,15 @@ public final class PlaybackEngine {
         try {
             next = newPlayer(t);
             nextTrack = t;
+            nextDj = dj;
             nextIsRandom = isRandom;
             Log.i(TAG, "preload: proxima aberta (" + (isRandom ? "sorteio" : "fila")
-                    + ") " + t.id);
+                    + ") " + t.id + (dj.isEmpty() ? "" : " [DJ " + dj + "]"));
         } catch (Exception e) {
             Log.w(TAG, "preload falhou: " + t.id, e);
             next = null;
             nextTrack = null;
+            nextDj = "";
             nextIsRandom = false;
         }
     }

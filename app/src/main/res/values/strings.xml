@@ -43,5 +43,9 @@
     <string name="status_wifi_manual">Wi-Fi on (manual)</string>
     <string name="net_type_wifi">Wi-Fi</string>
     <string name="net_type_ethernet">Ethernet</string>
+    <string name="root_internal">Internal storage</string>
+    <string name="root_sd_usb">SD card / USB %1$s</string>
+    <string name="root_usb">USB storage (%1$s)</string>
+    <string name="root_volume">External volume (%1$s)</string>
     <string name="cable_only">Cable only</string>
 </resources>

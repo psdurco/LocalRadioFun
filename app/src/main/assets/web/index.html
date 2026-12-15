@@ -58,6 +58,13 @@
   <div class="col">
     <section class="card">
       <div class="label"><span data-i18n="add_music">Adicionar músicas</span> <span id="libCount" class="count">0 MP3</span></div>
+      <div class="name-row">
+        <label for="djName" data-i18n="name_label">Nome</label>
+        <input id="djName" type="text" maxlength="24" autocomplete="nickname" autocapitalize="words"
+               spellcheck="false" placeholder="Seu nome"
+               data-i18n-placeholder="name_placeholder" data-i18n-aria="name_label"
+               aria-label="Nome">
+      </div>
       <div class="search-row">
         <input id="search" type="search" inputmode="search" autocomplete="off"
                placeholder="Pesquisar pasta ou música…" data-i18n-placeholder="search_placeholder"

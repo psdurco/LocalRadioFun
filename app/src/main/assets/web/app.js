@@ -13,6 +13,9 @@
       queue_empty: 'A fila está vazia — a próxima música será sorteada do acervo.',
       locked: '🔒 Somente leitura: cada faixa sai da fila ao começar a tocar e dá lugar à próxima.',
       add_music: 'Adicionar músicas',
+      name_label: 'Nome',
+      name_placeholder: 'Seu nome',
+      name_required: 'Preencha o nome para adicionar músicas.',
       search_placeholder: 'Pesquisar pasta ou música…',
       footer_what: '· servidor HTTP local de rádio para casa',
       onair: 'no ar',
@@ -37,7 +40,7 @@
       empty_folder: 'Nenhum MP3 nesta pasta.',
       add: '+ Adicionar',
       queued: '✓ na fila',
-      added_toast: 'Adicionado à fila: {title}',
+      added_toast: 'Adicionado à fila: {title} - DJ {dj}',
       add_error: 'Não deu para adicionar.',
       no_conn: 'Sem conexão com a rádio.',
       rescanning: 'Reindexando a biblioteca…',
@@ -64,6 +67,9 @@
       queue_empty: 'The queue is empty — the next song will be picked at random from the library.',
       locked: '🔒 Read-only: each song leaves the queue as it starts and makes room for the next.',
       add_music: 'Add music',
+      name_label: 'Name',
+      name_placeholder: 'Your name',
+      name_required: 'Fill in your name to add songs.',
       search_placeholder: 'Search folder or song…',
       footer_what: '· local HTTP radio server for the home',
       onair: 'on air',
@@ -88,7 +94,7 @@
       empty_folder: 'No MP3 in this folder.',
       add: '+ Add',
       queued: '✓ queued',
-      added_toast: 'Added to the queue: {title}',
+      added_toast: 'Added to the queue: {title} - DJ {dj}',
       add_error: 'Could not add it.',
       no_conn: 'No connection to the radio.',
       rescanning: 'Re-indexing the library…',
@@ -158,6 +164,33 @@
   var toastTimer = 0;
   var updatingWifiUi = false;
 
+  // Nome do DJ: guardado no navegador (localStorage) para reutilizar na proxima vez.
+  var DJ_KEY = 'lrf_dj_name';
+
+  function djName() {
+    var el = $('djName');
+    return el ? el.value.trim() : '';
+  }
+
+  function loadDjName() {
+    var el = $('djName');
+    if (!el) return;
+    var saved = '';
+    try { saved = localStorage.getItem(DJ_KEY) || ''; } catch (e) { saved = ''; }
+    el.value = saved;
+  }
+
+  function saveDjName() {
+    var el = $('djName');
+    if (!el) return;
+    el.classList.remove('invalid');
+    try { localStorage.setItem(DJ_KEY, el.value.trim()); } catch (e) { /* modo privado */ }
+  }
+
+  function withDj(title, dj) {
+    return title + (dj ? ' - DJ ' + dj : '');
+  }
+
   // ---------------------------------------------------------------- toast
   function toast(msg) {
     var el = $('toast');
@@ -225,7 +258,7 @@
     var q = state.queue || [];
 
     if (cur) {
-      $('nowTitle').textContent = cur.title;
+      $('nowTitle').textContent = withDj(cur.title, cur.dj);
       $('nowFolder').textContent = cur.folder ? cur.folder : '';
       var dur = cur.duration || 0, pos = cur.position || 0;
       var pct = dur > 0 ? Math.min(100, (pos / dur) * 100) : 0;
@@ -254,7 +287,7 @@
       var html = '';
       for (var i = 0; i < q.length; i++) {
         html += '<li><span class="idx">' + (i + 1) + '</span>'
-          + '<span class="ttl">' + esc(q[i].title) + '</span>'
+          + '<span class="ttl">' + esc(withDj(q[i].title, q[i].dj)) + '</span>'
           + '<span class="fld">' + esc(q[i].folderName || '') + '</span></li>';
       }
       ol.innerHTML = html;
@@ -393,12 +426,24 @@
   }
 
   function addTrack(id, btn) {
+    var dj = djName();
+    if (!dj) {
+      // Só envia a musica se o campo Nome estiver preenchido.
+      toast(t('name_required'));
+      var field = $('djName');
+      if (field) {
+        field.classList.add('invalid');
+        field.focus();
+        try { field.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { }
+      }
+      return;
+    }
     btn.disabled = true;
     btn.textContent = '…';
     fetch('/api/add', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: id })
+      body: JSON.stringify({ id: id, dj: dj })
     })
       .then(function (r) { return r.json(); })
       .then(function (j) {
@@ -407,7 +452,7 @@
           span.className = 'added';
           span.textContent = t('queued');
           btn.parentNode.replaceChild(span, btn);
-          toast(t('added_toast', { title: j.title || '' }));
+          toast(t('added_toast', { title: j.title || '', dj: dj }));
           loadState();
         } else {
           btn.disabled = false;
@@ -491,8 +536,15 @@
       .catch(function () { toast(t('no_conn')); });
   });
 
+  var djField = $('djName');
+  if (djField) {
+    djField.addEventListener('input', saveDjName);
+    djField.addEventListener('blur', saveDjName);
+  }
+
   // ---------------------------------------------------------------- inicio
   applyStaticI18n();
+  loadDjName();
   loadState();
   loadBrowse('');
   setInterval(loadState, 1000);

@@ -3,6 +3,45 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [SemVer](https://semver.org/).
 
+## [0.4.0] — 2026-12-15
+
+### Added
+- **DJ name**: the web page has a **Name** field (label "Name"/"Nome",
+  max 24 chars) that is required to add a song (the page blocks the request
+  and highlights the field when empty) and is saved in the browser
+  (`localStorage`, key `lrf_dj_name`) so it is pre-filled on the next visit.
+- The chooser's name travels with the song: `POST /api/add {"id","dj"}`
+  (server validates: required, trimmed, no control chars, max 24 chars;
+  error `dj_required`); `/api/state` returns `current.dj` and `queue[].dj`.
+- Everywhere a song title is shown — TV "now playing" and queue, web
+  "now playing", playlist and add toast — it appears as
+  `<song> - DJ <name>`; random picks show `DJ LRFun`.
+- `PlaybackEngine.Entry` (track + dj) keeps the DJ through the FIFO,
+  pre-load and promotion; logs show `[DJ name]`.
+- Root labels of the library ("Internal storage", "SD card / USB …") are
+  localized through string resources.
+- Fully responsive web layout: CSS `clamp()` spacing/typography, single
+  column below 880 px, small-screen tweaks (hidden folder column under
+  420 px, header compaction under 380 px, 16 px inputs to avoid mobile zoom,
+  safe-area toast); verified from 320 px to 1920 px with no horizontal
+  overflow.
+- Version 0.4.0 (versionCode 4).
+
+### Changed
+- Screenshots regenerated with the DJ suffix, the Name field and the
+  English UI.
+
+### Verified
+- API: `add` without/blank `dj` → `dj_required`; valid names trimmed/limited.
+- Web (real browser): add blocked with empty name (toast + field marked),
+  name persisted in `localStorage`, pre-filled after reload, toast and queue
+  show `<song> - DJ <name>`; layout checked at 320/360/412/480/600/768/820/
+  900/1024/1280/1440/1920 px with no overflow.
+- Playback with short clips: queue Clip 1/2/4 by DJs ana/bruno/carla played in
+  order with the right DJ shown, pre-load 7.53–7.6 s, switch 2 ms, random
+  pick `DJ LRFun`.
+- Release APK (same release key) installed and tested on the emulator.
+
 ## [0.3.0] — 2026-12-15
 
 ### Added
@@ -106,6 +145,7 @@ First functional version of the local radio.
 - Boot scan when the media volume is not mounted yet: media broadcast receiver
   plus 5 s scan retry.
 
+[0.4.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.4.0
 [0.3.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.3.0
 [0.2.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.2.0
 [0.1.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.1.0
