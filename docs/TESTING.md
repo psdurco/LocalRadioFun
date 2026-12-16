@@ -376,3 +376,27 @@ hora: arquivo gerado 0205_pt.wav (139484 B) texto="São 2 horas e 5 minutos"
 - Validation: `GET /api/skip` and `GET /api/time` → 405; invalid JSON on
   `/api/time` → 400; app restart (`am force-stop` + start) → 0.7.0 playing 400
   MP3 again. Time announcement left disabled with interval 10 on the emulator.
+
+## 15. Time announcement follows local timezone/locale (v0.7.1)
+
+- Emulator locale pt-BR and timezone set to `America/Sao_Paulo`
+  (`cmd alarm set-timezone America/Sao_Paulo`, `auto_time_zone=0`, `date`
+  showing `-03` / 23:07, matching the host clock). Release APK 0.7.1 installed
+  over 0.7.0 (same release key).
+- On start the old WAVs were purged (`hora: 3 audio(s) antigo(s) apagado(s)`)
+  and a new slot was generated ahead; with `interval: 1` the next slot file was
+  `2307_pt.wav`:
+
+```
+hora: arquivo gerado 2310_pt.wav (136124 B) texto="São 11 horas e 10 minutos"
+hora: arquivo gerado 2307_pt.wav (143084 B) texto="São 11 horas e 7 minutos"
+hora: slot 23:07 -> 2307_pt.wav (arquivo pronto) [America/Sao_Paulo, pt-BR]
+hora: anunciando 23:07 (2307_pt.wav, 2980 ms) por cima da musica (voz +10 dB, musica em 8%)
+hora: aviso concluido; gerando o proximo (23:08)
+hora: arquivo gerado 2308_pt.wav (139484 B) texto="São 11 horas e 8 minutos"
+```
+
+- `/api/state`: `time` now includes `zone: "America/Sao_Paulo"` and
+  `locale: "pt-BR"`; `next` and `last` are in local time (23:07). After the
+  test the announcement was disabled with interval 10 and playback kept
+  running (queue empty, random mode).

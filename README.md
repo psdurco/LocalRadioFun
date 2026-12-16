@@ -79,8 +79,11 @@ licence, use the app as a local player and web playlist instead.
    `TextToSpeech` in the Android language (pt/en) and saved as
    `files/time/HHMM_<lang>.wav` (private storage, outside the library, never
    deleted and reused). After each announcement the next slot is generated in
-   the background. Requires a TTS engine on the device; without one the page
-   shows "No speech engine on this device".
+   the background. Time and language come from the device timezone/locale
+   (e.g. `America/Sao_Paulo` + `pt-BR` → "São 11 horas e 7 minutos" for
+   23:07; midnight and noon are "meia-noite" / "meio-dia"). Requires a TTS
+   engine on the device; without one the page shows "No speech engine on this
+   device".
 8. Only **`.MP3`** files. The file name is the title — *artist and song*. The
    folder hierarchy is the library navigation.
 9. The library can live on **internal storage, an SD card or an external
@@ -359,7 +362,7 @@ current song can be skipped).
 `/api/state` also reports `net.interface`, `net.type` (`wifi`/`ethernet`) and a
 `wifi` object (`enabled`, `onlyCable`, `canToggle`), plus the `time` object
 (`enabled`, `interval`, `next`, `nextReady`, `last`, `ttsReady`,
-`ttsUnavailable`, `dir`); `current` and every `queue` item carry a `dj` field
+`ttsUnavailable`, `zone`, `locale`, `dir`); `current` and every `queue` item carry a `dj` field
 (`"LRFun"` for random picks).
 
 Examples (documentation address, RFC 5737):

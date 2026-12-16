@@ -21,6 +21,7 @@ import java.util.Calendar;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.TimeZone;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -47,8 +48,8 @@ public final class TimeAnnouncer {
     private static final String PREF_ENABLED = "time_enabled";
     private static final String PREF_INTERVAL = "time_interval_min";
     private static final String PREF_AUDIO_REV = "time_audio_rev";
-    /** Revisao do audio da voz: < 2 apaga os WAV antigos (voz mais alta agora). */
-    private static final int AUDIO_REV = 2;
+    /** Revisao do audio da voz: < 3 apaga os WAV antigos (voz mais alta / hora local 12h). */
+    private static final int AUDIO_REV = 3;
     /** Reforco de volume da voz (mB; 1000 mB = +10 dB). */
     private static final int VOICE_BOOST_MB = 1000;
     private static final long TICK_MS = 500L;
@@ -219,7 +220,8 @@ public final class TimeAnnouncer {
         final String lang = phraseLang(Locale.getDefault());
         final File f = fileFor(hour, minute, lang);
         Log.i(TAG, "hora: slot " + label + " -> " + f.getName()
-                + (f.isFile() && f.length() > 44 ? " (arquivo pronto)" : " (gerando agora)"));
+                + (f.isFile() && f.length() > 44 ? " (arquivo pronto)" : " (gerando agora)")
+                + " [" + TimeZone.getDefault().getID() + ", " + Locale.getDefault().toLanguageTag() + "]");
         if (f.isFile() && f.length() > 44) {
             play(f, slotMinuteIdx, label);
             return;
@@ -266,17 +268,14 @@ public final class TimeAnnouncer {
         return "en".equals(sys.getLanguage()) ? sys : Locale.US;
     }
 
-    /** Frase da hora no idioma pedido (hora local 24h para pt, 12h para en). */
+    /** Frase da hora no idioma pedido (hora local 12h, como os brasileiros falam). */
     static String phraseFor(String lang, int hour24, int minute) {
         if ("pt".equals(lang)) {
-            String horas;
-            if (hour24 == 1) {
-                horas = "uma hora";
-            } else if (hour24 == 0) {
-                horas = "zero horas";
-            } else {
-                horas = hour24 + " horas";
-            }
+            if (hour24 == 0 && minute == 0) return "meia-noite";
+            if (hour24 == 12 && minute == 0) return "meio-dia";
+            int h12 = hour24 % 12;
+            if (h12 == 0) h12 = 12;
+            String horas = h12 == 1 ? "uma hora" : h12 + " horas";
             if (minute == 0) return "São " + horas;
             return "São " + horas + " e " + (minute == 1 ? "um minuto" : minute + " minutos");
         }
@@ -597,6 +596,8 @@ public final class TimeAnnouncer {
             o.put("last", lastSpoken);
             o.put("ttsReady", ttsReady);
             o.put("ttsUnavailable", ttsUnavailable);
+            o.put("zone", TimeZone.getDefault().getID());
+            o.put("locale", Locale.getDefault().toLanguageTag());
             o.put("dir", dir.getAbsolutePath());
         } catch (JSONException ignored) {
         }

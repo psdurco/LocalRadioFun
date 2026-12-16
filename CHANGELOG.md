@@ -3,6 +3,29 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [SemVer](https://semver.org/).
 
+## [0.7.1] — 2026-12-15
+
+### Changed
+- Time announcement now follows the **device timezone and locale**
+  (`TimeZone.getDefault()` / `Locale.getDefault()`): the time spoken and the
+  file slot are computed in local time; `/api/state` `time` reports `zone`
+  and `locale`, and the log shows `[America/Sao_Paulo, pt-BR]`.
+- Portuguese phrase uses the Brazilian **12-hour spoken style**: 23:07 →
+  "São 11 horas e 7 minutos" (TTS reads "onze horas e sete minutos"); 00:00
+  and 12:00 are "meia-noite" / "meio-dia".
+- Audio revision bumped to 3 (`time_audio_rev`): old WAVs are purged once so
+  they are regenerated with the new format.
+- Version 0.7.1 (versionCode 8).
+
+### Verified
+- Emulator locale pt-BR, timezone set to `America/Sao_Paulo` (matching the
+  host clock, -03): 3 old WAVs purged on start; `2307_pt.wav` generated with
+  text "São 11 horas e 7 minutos"; at 23:07:00.048 the slot announced for
+  2,980 ms (`voz +10 dB, musica em 8%`) with `[America/Sao_Paulo, pt-BR]`;
+  next file `2308_pt.wav` generated right after; `/api/state` reported
+  `zone: America/Sao_Paulo`, `locale: pt-BR`; time disabled with interval 10
+  after the test.
+
 ## [0.7.0] — 2026-12-15
 
 ### Added
@@ -238,6 +261,7 @@ First functional version of the local radio.
 - Boot scan when the media volume is not mounted yet: media broadcast receiver
   plus 5 s scan retry.
 
+[0.7.1]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.7.1
 [0.7.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.7.0
 [0.6.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.6.0
 [0.5.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.5.0
