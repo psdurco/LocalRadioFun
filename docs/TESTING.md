@@ -277,3 +277,51 @@ queue emptied it returned to random with DJ LRFun.
   library of 193 MP3 loaded, playback running, version reported as 0.5.0.
 - Screenshots `04-web-desktop.png` / `05-web-mobile.png` regenerated with the
   new card order; `03-main-tv.png` updated to v0.5.0.
+
+## 13. Random pick appended to the playlist and pre-loaded (v0.6.0)
+
+Emulator Android TV 11 (API 30), release APK 0.6.0 (same release key, installed
+over 0.5.0), library of 400 MP3 (MediaStore). No queue manipulation except the
+manual `POST /api/add` in the second check.
+
+- `/api/state` polled every 0.2 s plus `adb logcat -s LRF-Player:V`:
+
+```
+  0.00s Almir Sater - Um Violeiro Toca | pos=19629/219272 rem=199.64s | mode=random | q=0
+189.72s Almir Sater - Um Violeiro Toca | pos=209338/219272 rem=  9.93s | mode=random | q=1 head=Almir Sater - Tocando em Frente dj=LRFun
+199.86s TROCA -> Almir Sater - Tocando em Frente (pos=222 dur=209554 mode=random q=0)
+399.36s Almir Sater - Tocando em Frente | pos=199715/209554 rem=  9.84s | mode=random | q=1 head=Wesley Safadão - Ar Condicionado no 15 dj=LRFun
+409.32s TROCA -> Wesley Safadão - Ar Condicionado no 15 (pos=89 dur=168307 mode=random q=0)
+```
+
+- Logcat for those two transitions:
+
+```
+00:35:41.378 sorteio adicionado a playlist: internal/MPB/Almir Sater - Tocando em Frente.mp3
+00:35:41.384 preload: proxima aberta (sorteio) internal/MPB/Almir Sater - Tocando em Frente.mp3 [DJ LRFun]
+00:35:51.359 troca (preload): internal/MPB/Almir Sater - Tocando em Frente.mp3 [DJ LRFun]
+00:35:51.360 troca executada em 1 ms apos o fim da faixa anterior
+00:39:11.052 sorteio adicionado a playlist: internal/Sertanejo/Wesley Safadão - Ar Condicionado no 15.mp3
+00:39:11.060 preload: proxima aberta (sorteio) internal/Sertanejo/Wesley Safadão - Ar Condicionado no 15.mp3 [DJ LRFun]
+00:39:20.897 troca (preload): internal/Sertanejo/Wesley Safadão - Ar Condicionado no 15.mp3 [DJ LRFun]
+00:39:20.899 troca executada em 1 ms apos o fim da faixa anterior
+```
+
+  The random pick is appended to the playlist 9.9 s / 9.8 s before the end
+  (first tick after the 10 s threshold), pre-loaded 6–8 ms later, promoted on
+  completion in 1 ms, and `mode` stays `random` (`Entry.auto`).
+- Manual add during random mode: `POST /api/add
+  {"id":"internal/Jazz/Billie Holiday - Strange Fruit.mp3","dj":"teste"}` →
+  `{"ok":true,"queue":1}`; state showed the item with `dj: teste`. Pre-load
+  used the queue head (no random pick added), 9.53 s before the end, switch
+  2 ms, `mode: queue`. After that queue emptied, the next random pick was
+  appended to the playlist again (9.94 s before the end) and promoted in 2 ms
+  with `mode: random`:
+
+```
+00:41:59.688 preload: proxima aberta (fila) internal/Jazz/Billie Holiday - Strange Fruit.mp3 [DJ teste]
+00:42:09.219 troca executada em 2 ms apos o fim da faixa anterior
+00:44:58.865 sorteio adicionado a playlist: internal/Rock-Nacional/Raul Seixas - Metamorfose Ambulante.mp3
+00:44:58.871 preload: proxima aberta (sorteio) internal/Rock-Nacional/Raul Seixas - Metamorfose Ambulante.mp3 [DJ LRFun]
+00:45:08.809 troca executada em 2 ms apos o fim da faixa anterior
+```

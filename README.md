@@ -63,11 +63,13 @@ licence, use the app as a local player and web playlist instead.
 4. The playlist plays **in order** and is **read-only**: nobody removes or
    skips anything — each song leaves the queue when it starts playing, making
    room for the next one.
-5. The next song is **opened and pre-loaded 8 seconds before** the current one
+5. The next song is **opened and pre-loaded 10 seconds before** the current one
    ends (two alternating players), so the transition is seamless (measured:
    1–2 ms).
-6. **Empty queue?** LRF becomes a radio: it picks a random MP3 from the
-   library (never repeating the current song) and keeps going.
+6. **Empty queue?** LRF becomes a radio: 10 seconds before the current song
+   ends it picks a random MP3 from the library (never repeating the current
+   song), appends it to the playlist as `DJ LRFun` and pre-loads it like any
+   other queue item, so there is no gap between random picks either.
 7. Only **`.MP3`** files. The file name is the title — *artist and song*. The
    folder hierarchy is the library navigation.
 8. The library can live on **internal storage, an SD card or an external
@@ -112,7 +114,7 @@ licence, use the app as a local player and web playlist instead.
 │  MainActivity (launcher)                    RadioService (foreground, START_STICKY)       │
 │   ├─ logo, status, "now playing"             ├─ PlaybackEngine                             │
 │   ├─ QR Code (ZXing) of the URL              │   ├─ current MediaPlayer                    │
-│   └─ permission flow                         │   ├─ next MediaPlayer (pre-load 8 s ahead)  │
+│   └─ permission flow                         │   ├─ next MediaPlayer (pre-load 10 s ahead) │
 │                                              │   └─ FIFO queue + random pick               │
 │  BootReceiver (BOOT_COMPLETED)               ├─ Library (MP3 index per folder)             │
 │   └─ starts the service + screen             ├─ HttpServer (raw ServerSocket, :8090)       │
@@ -130,10 +132,14 @@ licence, use the app as a local player and web playlist instead.
 - **Pure Java, no AndroidX**: ~0.6 MB APK, runs on old TV Boxes
   (minSdk 21 / Android 5.0). Only dependency: `com.google.zxing:core`
   (QR Code). Build: AGP 8.9.2 + Gradle 8.11.1, compileSdk 35, targetSdk 30.
-- **Gap-less playback**: `PlaybackEngine` keeps two `MediaPlayer`s; when 8 s or
-  less remain (`PRELOAD_MS`), the next file (queue head or random pick) is
-  opened with `prepare()`; on `onCompletion` the prepared player is promoted
-  and the old one released. Diagnostic logs: `preload`, `troca (preload)` and
+- **Gap-less playback**: `PlaybackEngine` keeps two `MediaPlayer`s; when 10 s or
+  less remain (`PRELOAD_MS = 10000`), the next file is opened with
+  `prepare()`; on `onCompletion` the prepared player is promoted and the old
+  one released. If the queue is empty at that moment, a random track
+  (excluding the current one) is appended to the queue (`Entry.auto`, `DJ
+  LRFun`), so it is pre-loaded from the queue head and promoted on completion
+  exactly like a queued song — no gap between random picks. Diagnostic logs:
+  `sorteio adicionado a playlist`, `preload`, `troca (preload)` and
   `troca executada em N ms`.
 - **Read-only queue in the API**: only `POST /api/add` exists; there is no
   remove/skip endpoint. The current song leaves the queue (FIFO) when it
@@ -239,7 +245,7 @@ password safe: Android only accepts an update signed with the same key.
 # installs, grants permissions, sets as home and (Android 12+) grants the HOME role
 tools/tvbox_setup.sh dist/LRF-v0.3.0-release.apk
 # on Android 10+ add --wifi-off to also run `adb shell svc wifi disable`
-tools/tvbox_setup.sh dist/LRF-v0.5.0-release.apk --wifi-off
+tools/tvbox_setup.sh dist/LRF-v0.6.0-release.apk --wifi-off
 ```
 
 The script runs:
@@ -362,7 +368,7 @@ adb push test-music/. /sdcard/     # creates /sdcard/Eletronica, /sdcard/Classic
 
 See [`docs/TESTING.md`](docs/TESTING.md) for the recorded tests on an Android
 TV 11 (API 30) emulator: permissions flow, MediaStore indexing, FIFO queue,
-pre-load timing (7.5–7.6 s), 1–2 ms player switch, random mode, HTTP API, web
+pre-load timing (9.5–10 s), 1–2 ms player switch, random mode, HTTP API, web
 interface, launcher role and boot behaviour.
 
 ## Repository layout
@@ -371,7 +377,7 @@ interface, launcher role and boot behaviour.
 app/src/main/java/br/com/psdurco/localradiofun/
   MainActivity.java      launcher screen: QR, status, now playing, permissions
   RadioService.java      foreground service: orchestrates everything, API impl.
-  PlaybackEngine.java    two MediaPlayers, FIFO queue, 8 s pre-load, random pick
+  PlaybackEngine.java    two MediaPlayers, FIFO queue, 10 s pre-load + random pick
   Library.java           MP3 index (allfiles | MediaStore), search, JSON
   HttpServer.java        HTTP server (ServerSocket) + routing
   QrUtil.java            QR Code (ZXing)

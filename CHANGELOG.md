@@ -3,6 +3,34 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [SemVer](https://semver.org/).
 
+## [0.6.0] — 2026-12-15
+
+### Changed
+- **Random mode pre-load**: when the queue is empty and 10 s or less remain of
+  the current track, `PlaybackEngine` now picks a random MP3 (excluding the
+  current one), **appends it to the playlist** (`Entry.auto`, `DJ LRFun`) and
+  pre-loads it from the queue head like any queued song. The prepared player is
+  promoted on `onCompletion`, so long random-mode sessions have no gap
+  between songs. The queue therefore shows the picked song during the last
+  10 s (it leaves the queue when it starts playing).
+- `PRELOAD_MS` changed from 8000 ms to 10000 ms (10 s before the end).
+- `Entry.auto` flag carries the "random pick" origin through the queue, so
+  `mode` stays `random` after an auto pick and `queue` for user-added songs; a
+  failed auto pre-load drops that entry and picks another track instead of
+  retrying the same unreadable file.
+- Version 0.6.0 (versionCode 6); README and TESTING updated; release APK
+  rebuilt and tested on the emulator.
+
+### Verified
+- Random mode: two consecutive transitions without any user action. State
+  showed `queue: [next - DJ LRFun]` at 9.93 s / 9.84 s before the end, the
+  track was pre-loaded 6–8 ms later, promoted at the end (1 ms switch) and
+  `mode` stayed `random`.
+- Manual add during random mode: `POST /api/add` kept `dj`, pre-load `(fila)`
+  9.53 s before the end, switch 2 ms, `mode: queue`; after the queue emptied
+  the next random pick was again appended to the playlist and played (2 ms
+  switch).
+
 ## [0.5.0] — 2026-12-15
 
 ### Changed
@@ -163,6 +191,7 @@ First functional version of the local radio.
 - Boot scan when the media volume is not mounted yet: media broadcast receiver
   plus 5 s scan retry.
 
+[0.6.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.6.0
 [0.5.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.5.0
 [0.4.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.4.0
 [0.3.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.3.0

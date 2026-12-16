@@ -21,10 +21,12 @@ import java.util.Random;
  * Regras:
  *  - A fila e FIFO e somente leitura: a faixa sai da fila quando comeca a tocar
  *    (ninguem remove, ninguem pula).
- *  - O arquivo seguinte e aberto/preparado PRELOAD_MS antes do fim do atual
- *    (dois MediaPlayers: "current" e "next"). Na troca o player preparado ja
- *    esta pronto, sem impressao de lag.
- *  - Fila vazia -> sorteia um MP3 aleatorio do acervo (sem repetir o atual).
+ *  - O arquivo seguinte e aberto/preparado PRELOAD_MS (10 s) antes do fim do
+ *    atual (dois MediaPlayers: "current" e "next"). Na troca o player
+ *    preparado ja esta pronto, sem impressao de lag.
+ *  - Fila vazia na hora do preload -> sorteia um MP3 aleatorio do acervo (sem
+ *    repetir o atual) e adiciona ao fim da playlist, para ser pre-carregado
+ *    como qualquer item da fila (nenhum lag entre sorteios).
  *  - Cada item da fila guarda o DJ (nome de quem escolheu a musica); o
  *    sorteio aleatorio usa "DJ LRFun".
  *
@@ -33,7 +35,7 @@ import java.util.Random;
 public final class PlaybackEngine {
     private static final String TAG = "LRF-Player";
     /** Antecedencia com que a proxima faixa e aberta (dentro da faixa pedida: 5-10 s). */
-    public static final long PRELOAD_MS = 8000L;
+    public static final long PRELOAD_MS = 10000L;
     private static final long TICK_MS = 500L;
     /** "DJ" dos sorteios automaticos (nao ha pessoa escolhendo): "DJ LRFun". */
     public static final String DJ_RADIO = "LRFun";
@@ -42,10 +44,17 @@ public final class PlaybackEngine {
     public static final class Entry {
         public final Track track;
         public final String dj;
+        /** true quando o item foi sorteado pelo proprio motor (fila vazia). */
+        public final boolean auto;
 
         public Entry(Track track, String dj) {
+            this(track, dj, false);
+        }
+
+        public Entry(Track track, String dj, boolean auto) {
             this.track = track;
             this.dj = dj == null ? "" : dj;
+            this.auto = auto;
         }
     }
 
@@ -265,7 +274,7 @@ public final class PlaybackEngine {
                 nextTrack = null;
                 nextDj = "";
                 nextIsRandom = false;
-                randomMode = !fromQueue;
+                randomMode = fromQueue ? target.auto : true;
                 Log.i(TAG, "troca (preload): " + currentTrack.id
                         + (currentDj.isEmpty() ? "" : " [DJ " + currentDj + "]"));
                 if (old != null) {
@@ -289,7 +298,7 @@ public final class PlaybackEngine {
         }
 
         if (fromQueue) {
-            randomMode = false;
+            randomMode = target.auto;
             currentTrack = target.track;
             currentDj = target.dj;
             Log.i(TAG, "fila: " + currentTrack.id + " [DJ " + currentDj + "] (restam "
@@ -355,22 +364,25 @@ public final class PlaybackEngine {
     /** Abre a proxima faixa (proximo da fila ou sorteio) e deixa o player pronto. */
     private void prepareNext() {
         if (released || next != null) return;
-        Track t = null;
-        String dj = "";
-        boolean isRandom = false;
+        Entry head;
         synchronized (queue) {
-            Entry head = queue.peekFirst();
-            if (head != null) {
-                t = head.track;
-                dj = head.dj;
+            head = queue.peekFirst();
+            if (head == null) {
+                // Fila vazia: sorteia e ja adiciona na playlist (FIFO). Assim a
+                // faixa e pre-carregada como qualquer item da fila e a troca no
+                // fim do atual nao tem lag.
+                Track r = pickRandom(currentTrack);
+                if (r != null) {
+                    head = new Entry(r, DJ_RADIO, true);
+                    queue.addLast(head);
+                    Log.i(TAG, "sorteio adicionado a playlist: " + r.id);
+                }
             }
         }
-        if (t == null) {
-            t = pickRandom(currentTrack);
-            dj = DJ_RADIO;
-            isRandom = true;
-        }
-        if (t == null) return;
+        if (head == null) return;
+        Track t = head.track;
+        String dj = head.dj;
+        boolean isRandom = head.auto;
         long now = System.currentTimeMillis();
         if (now - lastPrepareAttempt < 1500L) return;
         lastPrepareAttempt = now;
@@ -387,6 +399,12 @@ public final class PlaybackEngine {
             nextTrack = null;
             nextDj = "";
             nextIsRandom = false;
+            if (isRandom) {
+                // Sorteio ruim (arquivo ilegivel): tira da fila para sortear outro.
+                synchronized (queue) {
+                    if (queue.peekFirst() == head) queue.pollFirst();
+                }
+            }
         }
     }
 
