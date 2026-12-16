@@ -62,9 +62,8 @@ licence, use the app as a local player and web playlist instead.
    - adds the chosen songs to the queue with one tap.
 4. The playlist plays **in order** and songs are **never removed** from it by
    the web page; each song leaves the queue when it starts playing, making
-   room for the next one. A **skip button** (`>>` icon) on the web page jumps
-   to the next song: it plays the queue head, or — when the queue is empty —
-   picks a random MP3, appends it to the playlist (`DJ LRFun`) and starts it.
+   room for the next one. A small **skip** button on the web page jumps to the
+   next song, or starts a random pick when the queue is empty.
 5. The next song is **opened and pre-loaded 10 seconds before** the current one
    ends (two alternating players), so the transition is seamless (measured:
    1–2 ms).
@@ -72,18 +71,11 @@ licence, use the app as a local player and web playlist instead.
    ends it picks a random MP3 from the library (never repeating the current
    song), appends it to the playlist as `DJ LRFun` and pre-loads it like any
    other queue item, so there is no gap between random picks either.
-7. **Optional time announcement**: when enabled on the web page (every
-   10/15/30/60 minutes), LRF speaks the local time **over** the music (the
-   music is ducked and faded, the voice has fade-in/out and +10 dB boost). The
-   voice is **not** added to the playlist; it is synthesized with the device
-   `TextToSpeech` in the Android language (pt/en) and saved as
-   `files/time/HHMM_<lang>.wav` (private storage, outside the library, never
-   deleted and reused). After each announcement the next slot is generated in
-   the background. Time and language come from the device timezone/locale
-   (e.g. `America/Sao_Paulo` + `pt-BR` → "São 11 horas e 7 minutos" for
-   23:07; midnight and noon are "meia-noite" / "meio-dia"). Requires a TTS
-   engine on the device; without one the page shows "No speech engine on this
-   device".
+7. **Optional time announcement**: the web page can be set to speak the local
+   time every 10/15/30/60 minutes. It plays over the music, never enters the
+   playlist, and follows the device language and time zone. It requires a
+   speech (TTS) engine on the device; without one the option is shown as
+   unavailable.
 8. Only **`.MP3`** files. The file name is the title — *artist and song*. The
    folder hierarchy is the library navigation.
 9. The library can live on **internal storage, an SD card or an external
@@ -164,14 +156,12 @@ licence, use the app as a local player and web playlist instead.
   travels with the song through pre-load and promotion; random picks use
   `DJ LRFun`.
 - **Time announcement** (`TimeAnnouncer`): `TextToSpeech.synthesizeToFile`
-  (system engine, Android `Locale`) writes `files/time/HHMM_<lang>.wav`; the
-  next slot is generated as soon as the last announcement finishes. At the
-  slot boundary the voice `MediaPlayer` (with `LoudnessEnhancer` +10 dB and
-  fade-in/out) plays while `PlaybackEngine.setDucked(true)` fades the music to
-  8% and back afterwards. Config: `POST /api/time` (`enabled`, `interval`
-  1–120 min), persisted in `SharedPreferences`, reported in `/api/state`
-  (`time` object). Old generated files are purged once per audio revision
-  (`time_audio_rev`).
+  (system engine, device locale/time zone) writes small WAV slots in private
+  storage (`files/time/`), regenerated after each announcement. At the slot
+  boundary the voice plays with a slight boost and fades while the music is
+  ducked to 8% and restored afterwards. Config: `POST /api/time` (`enabled`,
+  `interval` 1–120 min), persisted in `SharedPreferences` and reported in
+  `/api/state` (`time` object, including `zone` and `locale`).
 - **Two library sources**:
   - `allfiles` — with `MANAGE_EXTERNAL_STORAGE` (Android 11+ "all files
     access"), walks `File` roots: internal storage (`/storage/emulated/0`) plus
@@ -328,13 +318,11 @@ available for scripts.
   counts per folder and subfolder) and **search** by folder or song name.
   `+ Adicionar` appends the song to the end of the queue with the DJ name
   (`<song> - DJ <name>`); the queue is shown everywhere with the DJ name.
-- **Now playing**: title (with DJ name), folder/genre, progress bar and time;
-  the **skip button** (icon-only, `>>` / `skip_next` SVG served by the APK from
-  `/icons/skip-next.svg`) jumps to the next song; below it, the optional
-  **time announcement** row (`Announce time` checkbox + interval select
-  10/15/30/60 min + next announcement time).
+- **Now playing**: title (with DJ name), folder/genre, progress bar, time and
+  a small skip button (icon served offline by the APK); below it, the optional
+  time announcement control (checkbox + interval 10/15/30/60 min).
 - **Playlist** (last card): no removal; shows the upcoming songs (🔒 "each song
-  leaves the queue as it starts · >> skips the current one").
+  leaves the queue as it starts").
 - **↻ Atualizar** re-indexes the library.
 - Fluid/responsive layout (CSS `clamp()`, single column below 880 px, tested
   from 320 px to 1920 px wide), dark theme, no external libraries
