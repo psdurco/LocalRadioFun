@@ -3,6 +3,53 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [SemVer](https://semver.org/).
 
+## [0.7.0] — 2026-12-15
+
+### Added
+- **Skip button** on the web page (icon-only round button in the "Now playing"
+  card) with the `>>` (`skip_next`) icon downloaded as SVG and served offline
+  by the APK (`GET /icons/skip-next.svg`; unknown names/paths return 404).
+- `POST /api/skip` → `PlaybackEngine.skipNext()`: skips the current song and
+  starts the next one; if the queue is empty, it picks a random MP3
+  (excluding the current song), appends it to the playlist (`DJ LRFun`) and
+  starts it.
+- **Optional time announcement** (`TimeAnnouncer`):
+  - Controlled on the web page ("Announce time" checkbox + 10/15/30/60 min
+    select) and by `POST /api/time {"enabled":true,"interval":10}`
+    (interval 1–120 min), stored in `SharedPreferences` and reported in
+    `/api/state` (`time` object: `enabled`, `interval`, `next`, `nextReady`,
+    `last`, `ttsReady`, `ttsUnavailable`, `dir`).
+  - Speaks the local time **over** the music: never added to the queue; the
+    music is ducked with fade to 8% (`PlaybackEngine.setDucked`) while a
+    separate `MediaPlayer` plays the voice with fade-in/out and +10 dB
+    `LoudnessEnhancer` boost.
+  - Audio is synthesized with the system `TextToSpeech` in the Android
+    language (pt/en phrases) to `files/time/HHMM_<lang>.wav` in private
+    storage (outside the playlist and the library index); files are kept and
+    reused. After each spoken announcement the next slot is generated in the
+    background. Old audio files from earlier revisions are purged once
+    (`time_audio_rev`). Graceful fallback when no TTS engine/language is
+    available (logged, UI shows "No speech engine on this device").
+  - Added `<queries>` for `android.intent.action.TTS_SERVICE` (Android 11+
+    package visibility) and the `LRF-Time` log tag.
+- Version 0.7.0 (versionCode 7); README and TESTING updated; release APK
+  rebuilt and installed on the emulator (pt-BR locale).
+
+### Verified
+- Emulator Android TV 11 (pt-BR), 400 MP3, release 0.7.0 over 0.6.0:
+  - Skip with empty queue: random pick appended to the playlist
+    (`DJ LRFun`) and started (`mode: random`, queue 0); skip with a queued
+    song: queued song started (`DJ teste`, `mode: queue`, queue 0).
+  - Web: icon served as `image/svg+xml` (294 B), unknown icon 404; clicking
+    the button changed the playing song and showed "Pulando para a próxima…";
+    time checkbox/interval persisted; 360 px layout has no overflow.
+  - Time announcement at 1 min interval: `02:04_pt.wav` (139.964 B,
+    "São 2 horas e 4 minutos") generated ahead; announced at 02:04:00.444 for
+    2,915 ms (`voz +10 dB, musica em 8%`) while the music kept playing and
+    the queue stayed empty; next file `0205_pt.wav` (139.484 B) generated at
+    02:04:03.445, right after the voice ended; 2 old WAVs purged on upgrade.
+  - `GET /api/skip` and `GET /api/time` → 405; invalid JSON → 400.
+
 ## [0.6.0] — 2026-12-15
 
 ### Changed
@@ -191,6 +238,7 @@ First functional version of the local radio.
 - Boot scan when the media volume is not mounted yet: media broadcast receiver
   plus 5 s scan retry.
 
+[0.7.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.7.0
 [0.6.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.6.0
 [0.5.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.5.0
 [0.4.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.4.0

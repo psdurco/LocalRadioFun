@@ -77,6 +77,7 @@ public class RadioService extends Service implements HttpServer.Api {
 
     private Library library;
     private PlaybackEngine engine;
+    private TimeAnnouncer timeAnnouncer;
     private HttpServer server;
     private int port = -1;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -152,6 +153,7 @@ public class RadioService extends Service implements HttpServer.Api {
         wifiOnlyCable = prefs.getBoolean(KEY_WIFI_ONLY_CABLE, false);
         library = new Library(this);
         engine = new PlaybackEngine(this);
+        timeAnnouncer = new TimeAnnouncer(this, engine, prefs);
         server = new HttpServer(this, this);
         port = server.start(PREFERRED_PORT);
 
@@ -164,6 +166,7 @@ public class RadioService extends Service implements HttpServer.Api {
         registerWifiReceiver();
         registerMediaReceiver();
         engine.start();
+        timeAnnouncer.start();
         scanNow();
     }
 
@@ -200,6 +203,7 @@ public class RadioService extends Service implements HttpServer.Api {
             }
             wifiReceiverRegistered = false;
         }
+        if (timeAnnouncer != null) timeAnnouncer.release();
         if (engine != null) engine.release();
         if (server != null) server.stop();
         io.shutdownNow();
@@ -474,6 +478,7 @@ public class RadioService extends Service implements HttpServer.Api {
             wifi.put("canToggle", WifiOff.canToggle());
             o.put("wifi", wifi);
 
+            o.put("time", timeAnnouncer.statusJson());
             o.put("bt", BluetoothOff.status(this));
             o.put("device", Build.MODEL);
             o.put("version", BuildConfig.VERSION_NAME);
@@ -533,6 +538,30 @@ public class RadioService extends Service implements HttpServer.Api {
                     .put("title", t.title)
                     .put("dj", dj)
                     .put("queue", engine.queueSize()).toString();
+        } catch (JSONException e) {
+            return "{\"ok\":false}";
+        }
+    }
+
+    @Override
+    public String skip() {
+        engine.skipNext();
+        try {
+            return new JSONObject().put("ok", true).toString();
+        } catch (JSONException e) {
+            return "{\"ok\":false}";
+        }
+    }
+
+    @Override
+    public String time(String body) {
+        try {
+            JSONObject req = new JSONObject(body == null || body.isEmpty() ? "{}" : body);
+            boolean en = req.optBoolean("enabled", timeAnnouncer.isEnabled());
+            int iv = req.optInt("interval", timeAnnouncer.intervalMin());
+            timeAnnouncer.setConfig(en, iv);
+            return new JSONObject().put("ok", true)
+                    .put("time", timeAnnouncer.statusJson()).toString();
         } catch (JSONException e) {
             return "{\"ok\":false}";
         }

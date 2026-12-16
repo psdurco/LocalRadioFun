@@ -20,7 +20,8 @@ import java.util.Random;
  *
  * Regras:
  *  - A fila e FIFO e somente leitura: a faixa sai da fila quando comeca a tocar
- *    (ninguem remove, ninguem pula).
+ *    (ninguem remove). O botao de pular (skipNext) descarta a faixa atual e
+ *    comeca a proxima; se a fila estiver vazia, sorteia e adiciona na playlist.
  *  - O arquivo seguinte e aberto/preparado PRELOAD_MS (10 s) antes do fim do
  *    atual (dois MediaPlayers: "current" e "next"). Na troca o player
  *    preparado ja esta pronto, sem impressao de lag.
@@ -29,6 +30,8 @@ import java.util.Random;
  *    como qualquer item da fila (nenhum lag entre sorteios).
  *  - Cada item da fila guarda o DJ (nome de quem escolheu a musica); o
  *    sorteio aleatorio usa "DJ LRFun".
+ *  - setDucked(true/false) abaixa/restaura o volume com fade para o aviso de
+ *    hora falar por cima da musica (a voz nao entra na fila).
  *
  * Todos os metodos de estado rodam no thread principal (Handler main).
  */
@@ -78,6 +81,12 @@ public final class PlaybackEngine {
     private long lastCompletionAt = 0L;
     private boolean started = false;
     private boolean released = false;
+
+    /** Volume atual do player (0..1); abaixado (duck) enquanto o aviso de hora fala. */
+    private volatile float outputGain = 1.0f;
+    private int gainSeq = 0;
+    /** Volume da musica enquanto a voz do aviso de hora esta por cima. */
+    private static final float DUCK_GAIN = 0.08f;
 
     private final Runnable ticker = new Runnable() {
         @Override
@@ -194,6 +203,76 @@ public final class PlaybackEngine {
                 }
             }
         });
+    }
+
+    /**
+     * Pula a faixa atual (botao >>): se a fila estiver vazia, sorteia uma faixa
+     * do acervo e a adiciona a playlist antes de pular.
+     */
+    public void skipNext() {
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (released) return;
+                Track skipped = currentTrack;
+                boolean addedRandom = false;
+                synchronized (queue) {
+                    if (queue.isEmpty()) {
+                        Track r = pickRandom(currentTrack);
+                        if (r != null) {
+                            queue.addLast(new Entry(r, DJ_RADIO, true));
+                            addedRandom = true;
+                            Log.i(TAG, "skip: fila vazia, sorteio adicionado a playlist: " + r.id);
+                        }
+                    }
+                }
+                Log.i(TAG, "skip: pulando " + (skipped == null ? "-" : skipped.id)
+                        + (addedRandom ? " (sorteio na fila)" : "")
+                        + " (fila " + queueSize() + ")");
+                failStreak = 0;
+                advance();
+            }
+        });
+    }
+
+    /**
+     * Abaixa o volume da musica (true) para a voz do aviso de hora falar por
+     * cima, com fade; false devolve ao volume normal tambem com fade.
+     */
+    public void setDucked(final boolean on) {
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (released) return;
+                rampGain(on ? DUCK_GAIN : 1.0f, on ? 350L : 450L);
+            }
+        });
+    }
+
+    private void rampGain(final float to, final long ms) {
+        final int seq = ++gainSeq;
+        final float from = outputGain;
+        final long t0 = SystemClock.elapsedRealtime();
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (released || seq != gainSeq) return;
+                float k = Math.min(1.0f, (SystemClock.elapsedRealtime() - t0) / (float) Math.max(1L, ms));
+                outputGain = from + (to - from) * k;
+                applyGain();
+                if (k < 1.0f) handler.postDelayed(this, 40L);
+            }
+        });
+    }
+
+    private void applyGain() {
+        MediaPlayer p = current;
+        if (p != null) {
+            try {
+                p.setVolume(outputGain, outputGain);
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     // ------------------------------------------------------------------ estado
@@ -348,6 +427,7 @@ public final class PlaybackEngine {
             Log.w(TAG, "falha ao iniciar player", e);
             return;
         }
+        applyGain();
         if (lastCompletionAt > 0L) {
             Log.i(TAG, "troca executada em " + (SystemClock.elapsedRealtime() - lastCompletionAt)
                     + " ms apos o fim da faixa anterior");

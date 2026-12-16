@@ -60,9 +60,11 @@ licence, use the app as a local player and web playlist instead.
    - lets you browse the library folders (each folder is a genre, an artist,
      an album…) and **search** across every folder and subfolder;
    - adds the chosen songs to the queue with one tap.
-4. The playlist plays **in order** and is **read-only**: nobody removes or
-   skips anything — each song leaves the queue when it starts playing, making
-   room for the next one.
+4. The playlist plays **in order** and songs are **never removed** from it by
+   the web page; each song leaves the queue when it starts playing, making
+   room for the next one. A **skip button** (`>>` icon) on the web page jumps
+   to the next song: it plays the queue head, or — when the queue is empty —
+   picks a random MP3, appends it to the playlist (`DJ LRFun`) and starts it.
 5. The next song is **opened and pre-loaded 10 seconds before** the current one
    ends (two alternating players), so the transition is seamless (measured:
    1–2 ms).
@@ -70,20 +72,29 @@ licence, use the app as a local player and web playlist instead.
    ends it picks a random MP3 from the library (never repeating the current
    song), appends it to the playlist as `DJ LRFun` and pre-loads it like any
    other queue item, so there is no gap between random picks either.
-7. Only **`.MP3`** files. The file name is the title — *artist and song*. The
+7. **Optional time announcement**: when enabled on the web page (every
+   10/15/30/60 minutes), LRF speaks the local time **over** the music (the
+   music is ducked and faded, the voice has fade-in/out and +10 dB boost). The
+   voice is **not** added to the playlist; it is synthesized with the device
+   `TextToSpeech` in the Android language (pt/en) and saved as
+   `files/time/HHMM_<lang>.wav` (private storage, outside the library, never
+   deleted and reused). After each announcement the next slot is generated in
+   the background. Requires a TTS engine on the device; without one the page
+   shows "No speech engine on this device".
+8. Only **`.MP3`** files. The file name is the title — *artist and song*. The
    folder hierarchy is the library navigation.
-8. The library can live on **internal storage, an SD card or an external
+9. The library can live on **internal storage, an SD card or an external
    SSD/USB drive**.
-9. **Follows the device language**: the app screen and the web page are
+10. **Follows the device language**: the app screen and the web page are
    available in English and Portuguese (the app uses the Android system
    language; the web page uses the browser language).
-10. **Cable-only option**: LRF works on Ethernet and can turn Wi-Fi off
+11. **Cable-only option**: LRF works on Ethernet and can turn Wi-Fi off
     (Android 9 and older) or ignore it completely, so the device stays on the
     network cable alone. Android 10+ does not let regular apps toggle Wi-Fi —
     there the screen marks "Wi-Fi on (manual)" and the setup script can
     disable it over adb (`svc wifi disable`, see below). This option lives on
     the app screen only — the web page has no network settings.
-11. **DJ name**: the web page has a **Name** field (saved in the phone's
+12. **DJ name**: the web page has a **Name** field (saved in the phone's
     browser and required before adding a song). The chosen name travels with
     the song and is shown everywhere the title appears — TV screen, web page
     and playlist — as `<song> - DJ <name>`. Songs picked at random by the
@@ -141,11 +152,23 @@ licence, use the app as a local player and web playlist instead.
   exactly like a queued song — no gap between random picks. Diagnostic logs:
   `sorteio adicionado a playlist`, `preload`, `troca (preload)` and
   `troca executada em N ms`.
-- **Read-only queue in the API**: only `POST /api/add` exists; there is no
-  remove/skip endpoint. The current song leaves the queue (FIFO) when it
-  starts. Each queue entry stores the DJ name (`PlaybackEngine.Entry`), so
-  the chooser travels with the song through pre-load and promotion; random
-  picks use `DJ LRFun`.
+- **Immutable queue + skip**: `POST /api/add` is the only way to add songs;
+  there is no remove endpoint. The current song leaves the queue (FIFO) when
+  it starts; `POST /api/skip` (web `>>` button) skips the current song and
+  starts the queue head, or — if the queue is empty — picks a random track
+  (excluding the current), appends it to the queue (`DJ LRFun`) and starts it.
+  Each queue entry stores the DJ name (`PlaybackEngine.Entry`), so the chooser
+  travels with the song through pre-load and promotion; random picks use
+  `DJ LRFun`.
+- **Time announcement** (`TimeAnnouncer`): `TextToSpeech.synthesizeToFile`
+  (system engine, Android `Locale`) writes `files/time/HHMM_<lang>.wav`; the
+  next slot is generated as soon as the last announcement finishes. At the
+  slot boundary the voice `MediaPlayer` (with `LoudnessEnhancer` +10 dB and
+  fade-in/out) plays while `PlaybackEngine.setDucked(true)` fades the music to
+  8% and back afterwards. Config: `POST /api/time` (`enabled`, `interval`
+  1–120 min), persisted in `SharedPreferences`, reported in `/api/state`
+  (`time` object). Old generated files are purged once per audio revision
+  (`time_audio_rev`).
 - **Two library sources**:
   - `allfiles` — with `MANAGE_EXTERNAL_STORAGE` (Android 11+ "all files
     access"), walks `File` roots: internal storage (`/storage/emulated/0`) plus
@@ -302,9 +325,13 @@ available for scripts.
   counts per folder and subfolder) and **search** by folder or song name.
   `+ Adicionar` appends the song to the end of the queue with the DJ name
   (`<song> - DJ <name>`); the queue is shown everywhere with the DJ name.
-- **Now playing**: title (with DJ name), folder/genre, progress bar and time.
-- **Playlist** (last card): read-only; shows the upcoming songs (🔒 "each song
-  leaves the queue as it starts").
+- **Now playing**: title (with DJ name), folder/genre, progress bar and time;
+  the **skip button** (icon-only, `>>` / `skip_next` SVG served by the APK from
+  `/icons/skip-next.svg`) jumps to the next song; below it, the optional
+  **time announcement** row (`Announce time` checkbox + interval select
+  10/15/30/60 min + next announcement time).
+- **Playlist** (last card): no removal; shows the upcoming songs (🔒 "each song
+  leaves the queue as it starts · >> skips the current one").
 - **↻ Atualizar** re-indexes the library.
 - Fluid/responsive layout (CSS `clamp()`, single column below 880 px, tested
   from 320 px to 1920 px wide), dark theme, no external libraries
@@ -317,17 +344,23 @@ available for scripts.
 |---|---|---|
 | GET | `/` | HTML5+CSS3 page |
 | GET | `/app.css`, `/app.js`, `/logo.png` | static assets |
-| GET | `/api/state` | now playing, queue, library, network, Bluetooth |
+| GET | `/icons/skip-next.svg` | offline icon for the skip button (`image/svg+xml`; 404 for unknown names) |
+| GET | `/api/state` | now playing, queue, library, network, Bluetooth, `time` object |
 | GET | `/api/browse?path=` | folders and tracks of a path (`""` = roots) |
 | GET | `/api/search?q=` | folders and tracks matching the query (accent/case insensitive) |
 | POST | `/api/add` `{"id":"...","dj":"name"}` | append track to the end of the queue (`dj` is required, max 24 chars; error `dj_required` when missing) |
 | POST | `/api/rescan` | re-index the library |
 | POST | `/api/wifi` `{"onlyCable":true}` | cable-only mode: ignores Wi-Fi (and tries to turn it off where allowed) |
+| POST | `/api/skip` | skip the current song (queue head, or random appended to the queue when empty) |
+| POST | `/api/time` `{"enabled":true,"interval":10}` | enable/disable the time announcement and set the interval (1–120 min) |
 
-There is no remove/skip route: the queue is immutable by design.
+There is no remove route: songs are never deleted from the queue (only the
+current song can be skipped).
 `/api/state` also reports `net.interface`, `net.type` (`wifi`/`ethernet`) and a
-`wifi` object (`enabled`, `onlyCable`, `canToggle`); `current` and every
-`queue` item carry a `dj` field (`"LRFun"` for random picks).
+`wifi` object (`enabled`, `onlyCable`, `canToggle`), plus the `time` object
+(`enabled`, `interval`, `next`, `nextReady`, `last`, `ttsReady`,
+`ttsUnavailable`, `dir`); `current` and every `queue` item carry a `dj` field
+(`"LRFun"` for random picks).
 
 Examples (documentation address, RFC 5737):
 
@@ -368,8 +401,9 @@ adb push test-music/. /sdcard/     # creates /sdcard/Eletronica, /sdcard/Classic
 
 See [`docs/TESTING.md`](docs/TESTING.md) for the recorded tests on an Android
 TV 11 (API 30) emulator: permissions flow, MediaStore indexing, FIFO queue,
-pre-load timing (9.5–10 s), 1–2 ms player switch, random mode, HTTP API, web
-interface, launcher role and boot behaviour.
+pre-load timing (9.5–10 s), 1–2 ms player switch, random mode, skip button,
+time announcement over the music, HTTP API, web interface, launcher role and
+boot behaviour.
 
 ## Repository layout
 
@@ -377,7 +411,8 @@ interface, launcher role and boot behaviour.
 app/src/main/java/br/com/psdurco/localradiofun/
   MainActivity.java      launcher screen: QR, status, now playing, permissions
   RadioService.java      foreground service: orchestrates everything, API impl.
-  PlaybackEngine.java    two MediaPlayers, FIFO queue, 10 s pre-load + random pick
+  PlaybackEngine.java    two MediaPlayers, FIFO queue, 10 s pre-load, random pick, skip, duck
+  TimeAnnouncer.java     optional spoken time (TTS WAV files, duck + fades)
   Library.java           MP3 index (allfiles | MediaStore), search, JSON
   HttpServer.java        HTTP server (ServerSocket) + routing
   QrUtil.java            QR Code (ZXing)
@@ -385,11 +420,15 @@ app/src/main/java/br/com/psdurco/localradiofun/
   BluetoothOff.java      turns Bluetooth off
   BootReceiver.java      BOOT_COMPLETED
   Track.java             track model
-app/src/main/assets/web/ index.html, app.css, app.js, logo.png
+app/src/main/assets/web/ index.html, app.css, app.js, logo.png, icons/skip-next.svg
 app/src/main/res/        layout, styles, icons, TV banner
 docs/                    SVG/PNG logo, banner, screenshots, TESTING.md
 tools/                   fetch_test_music.sh, lan_bridge.py, tvbox_setup.sh
 ```
+
+`web/icons/skip-next.svg` is the Google Material Design icon `skip_next`
+(Apache License 2.0), recolored to the LRF theme; it is served offline by the
+APK (`GET /icons/skip-next.svg`).
 
 ## Requirements
 

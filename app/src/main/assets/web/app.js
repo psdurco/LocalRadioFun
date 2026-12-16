@@ -11,7 +11,16 @@
       now_playing: 'Tocando agora',
       playlist: 'Playlist',
       queue_empty: 'A fila está vazia — a próxima música será sorteada do acervo.',
-      locked: '🔒 Somente leitura: cada faixa sai da fila ao começar a tocar e dá lugar à próxima.',
+      locked: '🔒 Sem remoção: cada faixa sai da fila ao começar a tocar · >> pula a música atual.',
+      skip_title: 'Pular para a próxima música',
+      skip_toast: 'Pulando para a próxima…',
+      skip_error: 'Não deu para pular.',
+      time_on: 'Avisar hora',
+      time_every_aria: 'Intervalo do aviso de hora',
+      time_next: 'Próximo aviso: {t}',
+      time_no_tts: 'Sem motor de voz neste aparelho',
+      time_on_toast: 'Aviso de hora ligado (a cada {iv} min)',
+      time_off_toast: 'Aviso de hora desligado',
       add_music: 'Adicionar músicas',
       name_label: 'Nome',
       name_placeholder: 'Seu nome',
@@ -52,7 +61,16 @@
       now_playing: 'Now playing',
       playlist: 'Playlist',
       queue_empty: 'The queue is empty — the next song will be picked at random from the library.',
-      locked: '🔒 Read-only: each song leaves the queue as it starts and makes room for the next.',
+      locked: '🔒 No removal: each song leaves the queue as it starts · >> skips the current one.',
+      skip_title: 'Skip to the next song',
+      skip_toast: 'Skipping to the next…',
+      skip_error: 'Could not skip.',
+      time_on: 'Announce time',
+      time_every_aria: 'Time announcement interval',
+      time_next: 'Next announcement: {t}',
+      time_no_tts: 'No speech engine on this device',
+      time_on_toast: 'Time announcement on (every {iv} min)',
+      time_off_toast: 'Time announcement off',
       add_music: 'Add music',
       name_label: 'Name',
       name_placeholder: 'Your name',
@@ -248,6 +266,34 @@
     var lib = state.library || {};
     $('libCount').textContent = (lib.tracks || 0) + ' MP3'
       + (lib.scanning ? ' ·' + t('loading').toLowerCase() : '');
+
+    // aviso de hora (opcional)
+    var tm = state.time || {};
+    var tchk = $('timeOn'), tsel = $('timeEvery'), tinfo = $('timeInfo');
+    if (tchk && document.activeElement !== tchk) tchk.checked = !!tm.enabled;
+    if (tsel) {
+      var iv = String(tm.interval || 10);
+      var has = false;
+      for (var oi = 0; oi < tsel.options.length; oi++) {
+        if (tsel.options[oi].value === iv) { has = true; break; }
+      }
+      if (!has) {
+        var opt = document.createElement('option');
+        opt.value = iv;
+        opt.textContent = iv + ' min';
+        tsel.appendChild(opt);
+      }
+      if (document.activeElement !== tsel) tsel.value = iv;
+    }
+    if (tinfo) {
+      if (tm.enabled) {
+        tinfo.textContent = tm.ttsUnavailable ? t('time_no_tts') : t('time_next', { t: tm.next || '—' });
+      } else {
+        tinfo.textContent = '';
+      }
+    }
+    var skipBtn = $('skipBtn');
+    if (skipBtn && !skipBtn.classList.contains('busy')) skipBtn.disabled = !cur;
   }
 
   // ---------------------------------------------------------------- browse
@@ -466,6 +512,51 @@
       })
       .catch(function () { toast(t('no_conn')); });
   });
+
+  function skipTrack() {
+    var btn = $('skipBtn');
+    if (!btn || btn.classList.contains('busy')) return;
+    btn.classList.add('busy');
+    btn.disabled = true;
+    fetch('/api/skip', { method: 'POST' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.ok) {
+          toast(t('skip_toast'));
+          setTimeout(loadState, 250);
+        } else {
+          toast(t('skip_error'));
+        }
+      })
+      .catch(function () { toast(t('no_conn')); })
+      .then(function () {
+        btn.classList.remove('busy');
+        setTimeout(function () { if (btn) btn.disabled = false; }, 400);
+      });
+  }
+
+  function saveTimeConfig() {
+    var en = $('timeOn').checked;
+    var iv = parseInt($('timeEvery').value, 10) || 10;
+    fetch('/api/time', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: en, interval: iv })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.ok) toast(en ? t('time_on_toast', { iv: iv }) : t('time_off_toast'));
+        loadState();
+      })
+      .catch(function () { toast(t('no_conn')); });
+  }
+
+  var skipButton = $('skipBtn');
+  if (skipButton) skipButton.addEventListener('click', skipTrack);
+  var timeOn = $('timeOn');
+  if (timeOn) timeOn.addEventListener('change', saveTimeConfig);
+  var timeEvery = $('timeEvery');
+  if (timeEvery) timeEvery.addEventListener('change', saveTimeConfig);
 
 
   var djField = $('djName');

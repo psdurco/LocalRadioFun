@@ -50,12 +50,32 @@
 
   <div class="col">
     <section class="card now" aria-live="polite">
-      <div class="label" data-i18n="now_playing">Tocando agora</div>
+      <div class="now-head">
+        <div class="label" data-i18n="now_playing">Tocando agora</div>
+        <button id="skipBtn" class="icon-btn" type="button"
+                data-i18n-title="skip_title" data-i18n-aria="skip_title"
+                title="Pular para a próxima música" aria-label="Pular para a próxima música">
+          <img src="/icons/skip-next.svg" alt="" width="22" height="22">
+        </button>
+      </div>
       <div id="nowTitle" class="now-title">—</div>
       <div id="nowFolder" class="now-folder"></div>
       <div class="progress"><div id="progressFill" class="progress-fill"></div></div>
       <div class="times"><span id="pos">0:00</span><span id="dur">0:00</span></div>
       <div id="mode" class="mode"></div>
+      <div class="time-row">
+        <label class="inline-check" for="timeOn">
+          <input id="timeOn" type="checkbox">
+          <span data-i18n="time_on">Avisar hora</span>
+        </label>
+        <select id="timeEvery" data-i18n-aria="time_every_aria" aria-label="Intervalo do aviso de hora">
+          <option value="10">10 min</option>
+          <option value="15">15 min</option>
+          <option value="30">30 min</option>
+          <option value="60">60 min</option>
+        </select>
+        <span id="timeInfo" class="time-info"></span>
+      </div>
     </section>
 
     <section class="card">

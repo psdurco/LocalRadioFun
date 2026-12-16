@@ -325,3 +325,54 @@ manual `POST /api/add` in the second check.
 00:44:58.871 preload: proxima aberta (sorteio) internal/Rock-Nacional/Raul Seixas - Metamorfose Ambulante.mp3 [DJ LRFun]
 00:45:08.809 troca executada em 2 ms apos o fim da faixa anterior
 ```
+
+## 14. Skip button and time announcement (v0.7.0)
+
+Emulator Android TV 11 (API 30), locale switched to pt-BR via
+`com.android.tv.settings/.system.LanguageActivity`; release APK 0.7.0 (same
+release key, installed over 0.6.0), library of 400 MP3.
+
+- Skip (`POST /api/skip`) with an empty queue → random pick appended to the
+  playlist and started (`mode: random`, queue 0):
+
+```
+skip: fila vazia, sorteio adicionado a playlist: internal/Pop-Internacional/Cher - Believe.mp3
+skip: pulando internal/Sertanejo/Zé Neto & Cristiano - Notificação Preferida.mp3 (sorteio na fila) (fila 1)
+fila: internal/Pop-Internacional/Cher - Believe.mp3 [DJ LRFun] (restam 0)
+```
+
+- Skip with one queued song (`POST /api/add` `Billie/Dave Brubeck - Take Five`
+  with `dj: teste`, queue 1) → queued song started with its DJ:
+
+```
+skip: pulando internal/Pop-Internacional/Cher - Believe.mp3 (fila 1)
+fila: internal/Jazz/Dave Brubeck - Take Five.mp3 [DJ teste] (restam 0)
+```
+
+- Web: `GET /icons/skip-next.svg` → 200 `image/svg+xml` 294 B (unknown icon
+  and path traversal → 404); browser click on the `>>` icon changed the now
+  playing title (Dave Brubeck - Take Five - DJ teste → Bezerra da Silva - Eu
+  Não Sou Santo - DJ LRFun) and toasted "Pulando para a próxima…"; 360 px
+  viewport: `scrollWidth == innerWidth == 360`, 0 overflowing elements.
+- Time announcement at `interval: 1` (pt-BR, `com.google.android.tts`):
+  TTS ready; `02:04_pt.wav` (139,964 B) generated ahead with text
+  "São 2 horas e 4 minutos"; slot fired and voice played over the ducked
+  music; queue stayed 0 and the current track kept advancing; next file
+  generated right after the voice ended:
+
+```
+hora: ligado a cada 1 min
+hora: TTS pronto (com.google.android.tts)
+hora: arquivo gerado 0204_pt.wav (139964 B) texto="São 2 horas e 4 minutos"
+hora: slot 02:04 -> 0204_pt.wav (arquivo pronto)
+hora: anunciando 02:04 (0204_pt.wav, 2915 ms) por cima da musica (voz +10 dB, musica em 8%)
+hora: aviso concluido; gerando o proximo (02:05)
+hora: arquivo gerado 0205_pt.wav (139484 B) texto="São 2 horas e 5 minutos"
+```
+
+- Upgrade purge (`time_audio_rev`): on the first start of the new build the
+  old WAVs were deleted (`hora: 2 audio(s) antigo(s) apagado(s)` — the
+  02:02/02:03 files from the previous run).
+- Validation: `GET /api/skip` and `GET /api/time` → 405; invalid JSON on
+  `/api/time` → 400; app restart (`am force-stop` + start) → 0.7.0 playing 400
+  MP3 again. Time announcement left disabled with interval 10 on the emulator.

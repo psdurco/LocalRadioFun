@@ -40,6 +40,10 @@ public final class HttpServer {
         String rescan();
 
         String wifi(String body);
+
+        String skip();
+
+        String time(String body);
     }
 
     private final Context ctx;
@@ -197,6 +201,19 @@ public final class HttpServer {
             serveAsset(out, "web/app.js", "application/javascript; charset=utf-8");
         } else if (get && ("/logo.png".equals(path) || "/favicon.ico".equals(path))) {
             serveAsset(out, "web/logo.png", "image/png");
+        } else if (get && path.startsWith("/icons/")
+                && path.matches("/icons/[A-Za-z0-9._-]+")) {
+            String mime = path.endsWith(".svg") ? "image/svg+xml"
+                    : path.endsWith(".png") ? "image/png" : null;
+            if (mime == null) {
+                sendJson(out, 404, "{\"error\":\"nao encontrado\"}");
+                return;
+            }
+            try {
+                serveAsset(out, "web" + path, mime);
+            } catch (IOException e) {
+                sendJson(out, 404, "{\"error\":\"nao encontrado\"}");
+            }
         } else if (get && "/api/state".equals(path)) {
             sendJson(out, 200, api.state());
         } else if (get && "/api/browse".equals(path)) {
@@ -215,7 +232,19 @@ public final class HttpServer {
             sendJson(out, 200, api.rescan());
         } else if (post && "/api/wifi".equals(path)) {
             sendJson(out, 200, api.wifi(body));
-        } else if ("/api/add".equals(path) || "/api/rescan".equals(path) || "/api/wifi".equals(path)) {
+        } else if (post && "/api/skip".equals(path)) {
+            sendJson(out, 200, api.skip());
+        } else if (post && "/api/time".equals(path)) {
+            try {
+                new JSONObject(body == null || body.isEmpty() ? "{}" : body);
+            } catch (Exception e) {
+                sendJson(out, 400, "{\"error\":\"json invalido\"}");
+                return;
+            }
+            sendJson(out, 200, api.time(body));
+        } else if ("/api/add".equals(path) || "/api/rescan".equals(path)
+                || "/api/wifi".equals(path) || "/api/skip".equals(path)
+                || "/api/time".equals(path)) {
             sendJson(out, 405, "{\"error\":\"use POST\"}");
         } else {
             sendJson(out, 404, "{\"error\":\"nao encontrado\"}");

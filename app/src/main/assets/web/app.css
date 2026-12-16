@@ -194,6 +194,71 @@ main {
 }
 
 /* ---------------------------------------------------------------- tocando agora */
+.now-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.icon-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: #120d09;
+  color: var(--text);
+  transition: border-color .15s, background .15s, transform .1s;
+}
+
+.icon-btn img { width: 22px; height: 22px; display: block; }
+
+.icon-btn:hover:not(:disabled) { border-color: var(--amber); background: #1f160d; }
+.icon-btn:active:not(:disabled) { transform: scale(.94); }
+.icon-btn:disabled { opacity: .4; cursor: default; }
+
+.time-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, .06);
+  font-size: clamp(12px, 1.7vw, 13px);
+  color: var(--dim);
+}
+
+.inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.inline-check input { accent-color: var(--amber); width: 16px; height: 16px; margin: 0; }
+
+.time-row select {
+  background: #120d09;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  padding: 5px 8px;
+  min-height: 32px;
+}
+
+.time-row select:focus { outline: none; border-color: var(--amber); }
+
+.time-info { color: var(--faint); font-size: 12px; }
+
 .now-title {
   font-size: clamp(19px, 4.4vw, 26px);
   font-weight: 800;
