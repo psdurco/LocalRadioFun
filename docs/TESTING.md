@@ -400,3 +400,31 @@ hora: arquivo gerado 2308_pt.wav (139484 B) texto="São 11 horas e 8 minutos"
   `locale: "pt-BR"`; `next` and `last` are in local time (23:07). After the
   test the announcement was disabled with interval 10 and playback kept
   running (queue empty, random mode).
+
+## 16. Expressive speech with an external TTS engine (v0.7.2)
+
+- Hightv UP+ (Android 10, armeabi-v7a, no TTS engine initially): installed
+  **eSpeak NG 1.52.0** (`com.reecedunn.espeak`, F-Droid APK 10,446,659 B,
+  sha256 `0a7822fec54d7f7ae759ffedc9afeaa77f809587b171fb2101998787821ec790`)
+  and set it as default engine:
+  `settings put secure tts_default_synth com.reecedunn.espeak`. No other
+  package was added; LRF APK stays pure Java (no TTS model/AI inside).
+- Release APK 0.7.2 installed over 0.7.1 on the TV Box; log:
+
+```
+hora: 2 audio(s) antigo(s) apagado(s)
+hora: TTS pronto (com.reecedunn.espeak)
+hora: TTS idioma pt_BR (code 2)
+hora: arquivo gerado 2341_pt.wav (154604 B, pt_BR, pitch=1.05, rate=1.02) texto="Boa noite! São 11 horas e 41 minutos!"
+hora: slot 23:41 -> 2341_pt.wav (arquivo pronto) [America/Sao_Paulo, pt-BR]
+hora: anunciando 23:41 (2341_pt.wav, 3504 ms) por cima da musica (voz +10 dB, musica em 8%)
+hora: aviso concluido; gerando o proximo (23:42)
+hora: arquivo gerado 2342_pt.wav (167492 B, pt_BR, pitch=1.0899999, rate=1.04) texto="Boa noite! São 11 horas e 42 minutos!"
+```
+
+- Emulator (Google TTS) with 0.7.2: 8 old WAVs purged; `2350_pt.wav`
+  (216,524 B, pt_BR code 1, pitch=1.05, rate=1.02) generated with the new
+  phrase and parameters.
+- Expressive variation is text + standard `pitch`/`rate` TTS parameters
+  (`voiceParams`), no extra library; time disabled with interval 10 on both
+  devices after the tests.

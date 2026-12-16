@@ -73,9 +73,10 @@ licence, use the app as a local player and web playlist instead.
    other queue item, so there is no gap between random picks either.
 7. **Optional time announcement**: the web page can be set to speak the local
    time every 10/15/30/60 minutes. It plays over the music, never enters the
-   playlist, and follows the device language and time zone. It requires a
-   speech (TTS) engine on the device; without one the option is shown as
-   unavailable.
+   playlist, and follows the device language and time zone, with a friendly
+   greeting and a light tone variation through the day. It requires a speech
+   (TTS) engine on the device (e.g. eSpeak NG works offline); without one the
+   option is shown as unavailable.
 8. Only **`.MP3`** files. The file name is the title — *artist and song*. The
    folder hierarchy is the library navigation.
 9. The library can live on **internal storage, an SD card or an external
@@ -157,11 +158,13 @@ licence, use the app as a local player and web playlist instead.
   `DJ LRFun`.
 - **Time announcement** (`TimeAnnouncer`): `TextToSpeech.synthesizeToFile`
   (system engine, device locale/time zone) writes small WAV slots in private
-  storage (`files/time/`), regenerated after each announcement. At the slot
-  boundary the voice plays with a slight boost and fades while the music is
-  ducked to 8% and restored afterwards. Config: `POST /api/time` (`enabled`,
-  `interval` 1–120 min), persisted in `SharedPreferences` and reported in
-  `/api/state` (`time` object, including `zone` and `locale`).
+  storage (`files/time/`), regenerated after each announcement. The utterance
+  carries a greeting for the time of day and `pitch`/`rate` parameters that
+  vary gently by period and slot (all outside the APK — no bundled model). At
+  the slot boundary the voice plays with a slight boost and fades while the
+  music is ducked to 8% and restored afterwards. Config: `POST /api/time`
+  (`enabled`, `interval` 1–120 min), persisted in `SharedPreferences` and
+  reported in `/api/state` (`time` object, including `zone` and `locale`).
 - **Two library sources**:
   - `allfiles` — with `MANAGE_EXTERNAL_STORAGE` (Android 11+ "all files
     access"), walks `File` roots: internal storage (`/storage/emulated/0`) plus

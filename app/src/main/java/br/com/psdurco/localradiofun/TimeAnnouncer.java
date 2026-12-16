@@ -48,10 +48,13 @@ public final class TimeAnnouncer {
     private static final String PREF_ENABLED = "time_enabled";
     private static final String PREF_INTERVAL = "time_interval_min";
     private static final String PREF_AUDIO_REV = "time_audio_rev";
-    /** Revisao do audio da voz: < 3 apaga os WAV antigos (voz mais alta / hora local 12h). */
-    private static final int AUDIO_REV = 3;
+    /** Revisao do audio da voz: mudancas de frase/parametros sobem esta revisao. */
+    private static final int AUDIO_REV = 4;
     /** Reforco de volume da voz (mB; 1000 mB = +10 dB). */
     private static final int VOICE_BOOST_MB = 1000;
+    /** Chaves de entonacao do TextToSpeech (nao expostas no SDK). */
+    private static final String KEY_RATE = "rate";
+    private static final String KEY_PITCH = "pitch";
     private static final long TICK_MS = 500L;
     private static final int FADE_IN_MS = 400;
     private static final int FADE_OUT_MS = 300;
@@ -268,23 +271,89 @@ public final class TimeAnnouncer {
         return "en".equals(sys.getLanguage()) ? sys : Locale.US;
     }
 
-    /** Frase da hora no idioma pedido (hora local 12h, como os brasileiros falam). */
+    /**
+     * Frase da hora no idioma pedido: hora local 12h com saudacao e pontuacao
+     * (mais animada), variando por periodo do dia.
+     */
     static String phraseFor(String lang, int hour24, int minute) {
         if ("pt".equals(lang)) {
-            if (hour24 == 0 && minute == 0) return "meia-noite";
-            if (hour24 == 12 && minute == 0) return "meio-dia";
-            int h12 = hour24 % 12;
-            if (h12 == 0) h12 = 12;
-            String horas = h12 == 1 ? "uma hora" : h12 + " horas";
-            if (minute == 0) return "São " + horas;
-            return "São " + horas + " e " + (minute == 1 ? "um minuto" : minute + " minutos");
+            String greet = hour24 >= 5 && hour24 < 12 ? "Bom dia"
+                    : hour24 >= 12 && hour24 < 18 ? "Boa tarde" : "Boa noite";
+            String body;
+            if (hour24 == 0 && minute == 0) {
+                body = "meia-noite";
+            } else if (hour24 == 12 && minute == 0) {
+                body = "meio-dia";
+            } else {
+                int h12 = hour24 % 12;
+                if (h12 == 0) h12 = 12;
+                String horas = h12 == 1 ? "uma hora" : h12 + " horas";
+                body = minute == 0 ? "São " + horas
+                        : "São " + horas + " e " + (minute == 1 ? "um minuto" : minute + " minutos");
+            }
+            return greet + "! " + body + "!";
         }
+        String greet = hour24 >= 5 && hour24 < 12 ? "Good morning"
+                : hour24 >= 12 && hour24 < 18 ? "Good afternoon" : "Good evening";
         int h12 = hour24 % 12;
         if (h12 == 0) h12 = 12;
         String ap = hour24 < 12 ? "AM" : "PM";
-        if (minute == 0) return "The time is " + h12 + " " + ap;
-        String mm = minute < 10 ? "oh " + minute : String.valueOf(minute);
-        return "The time is " + h12 + " " + mm + " " + ap;
+        String body;
+        if (minute == 0) {
+            body = "The time is " + h12 + " " + ap;
+        } else {
+            String mm = minute < 10 ? "oh " + minute : String.valueOf(minute);
+            body = "The time is " + h12 + " " + mm + " " + ap;
+        }
+        return greet + "! " + body + "!";
+    }
+
+    /** Tom mais animado por periodo do dia (variacao suave por horario). */
+    static Bundle voiceParams(int hour24, int minute) {
+        float rate;
+        float pitch;
+        if (hour24 >= 5 && hour24 < 12) {
+            rate = 1.12f;
+            pitch = 1.20f;
+        } else if (hour24 >= 12 && hour24 < 18) {
+            rate = 1.10f;
+            pitch = 1.12f;
+        } else {
+            rate = 1.02f;
+            pitch = 1.05f;
+        }
+        int v = (hour24 * 7 + minute) % 3 - 1;
+        rate += v * 0.02f;
+        pitch += v * 0.04f;
+        Bundle b = new Bundle();
+        b.putFloat(KEY_RATE, rate);
+        b.putFloat(KEY_PITCH, pitch);
+        b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f);
+        return b;
+    }
+
+    /** Escolhe o primeiro idioma aceito pelo motor TTS (fallback para idioma base). */
+    private Locale pickLanguage(TextToSpeech t, String lang, Locale sys) {
+        java.util.ArrayList<Locale> cands = new java.util.ArrayList<>();
+        if (lang.equals(sys.getLanguage())) cands.add(sys);
+        if ("pt".equals(lang)) {
+            cands.add(new Locale("pt", "BR"));
+            cands.add(new Locale("pt", "PT"));
+            cands.add(new Locale("pt"));
+        } else {
+            cands.add(Locale.US);
+            cands.add(Locale.UK);
+            cands.add(Locale.ENGLISH);
+        }
+        for (Locale c : cands) {
+            int r = t.setLanguage(c);
+            if (r >= TextToSpeech.LANG_AVAILABLE) {
+                Log.i(TAG, "hora: TTS idioma " + c + " (code " + r + ")");
+                return c;
+            }
+            Log.w(TAG, "hora: TTS sem suporte para " + c + " (code " + r + ")");
+        }
+        return null;
     }
 
     private void requestGenerate(final long slotMinuteIdx, final Runnable onDone) {
@@ -328,19 +397,19 @@ public final class TimeAnnouncer {
         }
         TextToSpeech t = tts;
         if (t == null) return false;
-        Locale target = ttsLocale(lang, sysLocale);
-        int r = t.setLanguage(target);
-        if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
-            Log.w(TAG, "hora: TTS sem suporte/dados para " + target + " (code " + r + ")");
+        Locale target = pickLanguage(t, lang, sysLocale);
+        if (target == null) {
+            Log.w(TAG, "hora: TTS sem suporte/dados para " + ttsLocale(lang, sysLocale));
             return false;
         }
         String text = phraseFor(lang, hour, minute);
+        Bundle params = voiceParams(hour, minute);
         File tmp = new File(out.getParentFile(), out.getName() + ".tmp");
         if (tmp.exists()) tmp.delete();
         CountDownLatch latch = new CountDownLatch(1);
         synthLatch = latch;
         synthError = false;
-        int ret = t.synthesizeToFile(text, new Bundle(), tmp, "lrf-time-" + System.nanoTime());
+        int ret = t.synthesizeToFile(text, params, tmp, "lrf-time-" + System.nanoTime());
         if (ret != TextToSpeech.SUCCESS) {
             Log.w(TAG, "hora: synthesizeToFile retornou " + ret);
             return false;
@@ -364,7 +433,9 @@ public final class TimeAnnouncer {
             return false;
         }
         Log.i(TAG, "hora: arquivo gerado " + out.getName() + " (" + out.length()
-                + " B) texto=\"" + text + "\"");
+                + " B, " + target + ", pitch=" + params.getFloat(KEY_PITCH)
+                + ", rate=" + params.getFloat(KEY_RATE)
+                + ") texto=\"" + text + "\"");
         return true;
     }
 

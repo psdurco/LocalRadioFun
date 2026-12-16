@@ -3,6 +3,31 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [SemVer](https://semver.org/).
 
+## [0.7.2] — 2026-12-15
+
+### Changed
+- Time announcement is more lively: the phrase includes a greeting for the
+  time of day with exclamation ("Bom dia! São 11 horas e 7 minutos!" /
+  "Good evening! The time is 11:07 PM!") and the synthesis carries
+  `pitch`/`rate` TTS parameters varied subtly by period of day and by slot
+  (no AI/model added to the APK; the voice comes from the device TTS engine).
+- TTS language selection now tries fallbacks (e.g. `pt_BR` → `pt_PT` → `pt`)
+  and logs the chosen locale.
+- Audio revision bumped to 4 (`time_audio_rev`): old WAVs are purged once and
+  regenerated with the new phrasing.
+- Version 0.7.2 (versionCode 9); README and TESTING updated.
+
+### Verified
+- Hightv UP+ (Android 10, armv7) with eSpeak NG 1.52.0 installed as TTS
+  engine: `TTS pronto (com.reecedunn.espeak)`, locale `pt_BR` accepted,
+  `2341_pt.wav` (154,604 B, pitch=1.05, rate=1.02, "Boa noite! São 11 horas e
+  41 minutos!") generated ahead; announced at 23:41 for 3,504 ms over the
+  ducked music and the next slot `2342_pt.wav` (167,492 B, pitch=1.09,
+  rate=1.04, "Boa noite! São 11 horas e 42 minutos!") generated right after.
+- Emulator (Google TTS): old WAVs purged (8), `2350_pt.wav` generated with
+  the new phrase and parameters; release 0.7.2 installed on emulator and TV
+  Box; time disabled with interval 10 at the end.
+
 ## [0.7.1] — 2026-12-15
 
 ### Changed
@@ -261,6 +286,7 @@ First functional version of the local radio.
 - Boot scan when the media volume is not mounted yet: media broadcast receiver
   plus 5 s scan retry.
 
+[0.7.2]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.7.2
 [0.7.1]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.7.1
 [0.7.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.7.0
 [0.6.0]: https://github.com/psdurco/LocalRadioFun/releases/tag/v0.6.0
