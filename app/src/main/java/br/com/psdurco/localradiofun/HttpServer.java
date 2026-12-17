@@ -1,6 +1,7 @@
 package br.com.psdurco.localradiofun;
 
 import android.content.Context;
+import android.util.Base64;
 import android.util.Log;
 
 import org.json.JSONObject;
@@ -26,7 +27,7 @@ import java.util.concurrent.RejectedExecutionException;
  */
 public final class HttpServer {
     private static final String TAG = "LRF-Http";
-    private static final int MAX_BODY = 64 * 1024;
+    private static final int MAX_BODY = 256 * 1024;
 
     public interface Api {
         String state();
@@ -44,6 +45,28 @@ public final class HttpServer {
         String skip();
 
         String time(String body);
+
+        // v0.8.0: login (Basic auth) e modo DJ
+        boolean isAuthEnabled();
+
+        boolean checkAuth(String user, String pass);
+
+        String djList();
+
+        String djSave(String body);
+
+        String djDelete(String body);
+
+        String djImport(String body);
+
+        String djExport(String body);
+
+        String djEnqueue(String body);
+
+        // v0.8.0: volume do aparelho e "tocar agora"
+        String volume(String body);
+
+        String playnow(String body);
     }
 
     private final Context ctx;
@@ -150,13 +173,19 @@ public final class HttpServer {
             String method = rl[0];
             String target = rl[1];
             int contentLength = 0;
+            String authHeader = null;
             for (String h : lines) {
                 int c = h.indexOf(':');
-                if (c > 0 && h.substring(0, c).trim().equalsIgnoreCase("content-length")) {
+                if (c <= 0) continue;
+                String hname = h.substring(0, c).trim();
+                String hval = h.substring(c + 1).trim();
+                if (hname.equalsIgnoreCase("content-length")) {
                     try {
-                        contentLength = Integer.parseInt(h.substring(c + 1).trim());
+                        contentLength = Integer.parseInt(hval);
                     } catch (NumberFormatException ignored) {
                     }
+                } else if (hname.equalsIgnoreCase("authorization")) {
+                    authHeader = hval;
                 }
             }
             if (contentLength < 0 || contentLength > MAX_BODY) {
@@ -179,7 +208,7 @@ public final class HttpServer {
                 path = target.substring(0, qm);
                 query = target.substring(qm + 1);
             }
-            route(method, path, query, bodyStr, out);
+            route(method, path, query, bodyStr, authHeader, out);
             out.flush();
         } catch (Exception e) {
             Log.w(TAG, "requisicao: " + e);
@@ -188,10 +217,21 @@ public final class HttpServer {
         }
     }
 
-    private void route(String method, String path, String query, String body, OutputStream out)
+    private void route(String method, String path, String query, String body, String authHeader,
+                       OutputStream out)
             throws IOException {
         boolean get = "GET".equalsIgnoreCase(method);
         boolean post = "POST".equalsIgnoreCase(method);
+
+        // Login opcional: quando habilitado, toda a API exige usuario e senha
+        // (Basic auth). A pagina/HTML continuam publicos para exibir o login.
+        if (path.startsWith("/api/") && api.isAuthEnabled()) {
+            String[] creds = basicCreds(authHeader);
+            if (creds == null || !api.checkAuth(creds[0], creds[1])) {
+                sendUnauthorized(out);
+                return;
+            }
+        }
 
         if (get && ("/".equals(path) || "/index.html".equals(path))) {
             serveAsset(out, "web/index.html", "text/html; charset=utf-8");
@@ -242,12 +282,55 @@ public final class HttpServer {
                 return;
             }
             sendJson(out, 200, api.time(body));
+        } else if (get && "/api/dj/list".equals(path)) {
+            sendJson(out, 200, api.djList());
+        } else if (post && ("/api/volume".equals(path) || "/api/playnow".equals(path))) {
+            try {
+                new JSONObject(body == null || body.isEmpty() ? "{}" : body);
+            } catch (Exception e) {
+                sendJson(out, 400, "{\"error\":\"json invalido\"}");
+                return;
+            }
+            if ("/api/volume".equals(path)) sendJson(out, 200, api.volume(body));
+            else sendJson(out, 200, api.playnow(body));
+        } else if (post && ("/api/dj/save".equals(path) || "/api/dj/delete".equals(path)
+                || "/api/dj/import".equals(path) || "/api/dj/export".equals(path)
+                || "/api/dj/enqueue".equals(path))) {
+            try {
+                new JSONObject(body == null || body.isEmpty() ? "{}" : body);
+            } catch (Exception e) {
+                sendJson(out, 400, "{\"error\":\"json invalido\"}");
+                return;
+            }
+            if ("/api/dj/save".equals(path)) sendJson(out, 200, api.djSave(body));
+            else if ("/api/dj/delete".equals(path)) sendJson(out, 200, api.djDelete(body));
+            else if ("/api/dj/import".equals(path)) sendJson(out, 200, api.djImport(body));
+            else if ("/api/dj/export".equals(path)) sendJson(out, 200, api.djExport(body));
+            else sendJson(out, 200, api.djEnqueue(body));
         } else if ("/api/add".equals(path) || "/api/rescan".equals(path)
                 || "/api/wifi".equals(path) || "/api/skip".equals(path)
-                || "/api/time".equals(path)) {
+                || "/api/time".equals(path) || "/api/dj/save".equals(path)
+                || "/api/dj/delete".equals(path) || "/api/dj/import".equals(path)
+                || "/api/dj/export".equals(path) || "/api/dj/enqueue".equals(path)
+                || "/api/volume".equals(path) || "/api/playnow".equals(path)) {
             sendJson(out, 405, "{\"error\":\"use POST\"}");
         } else {
             sendJson(out, 404, "{\"error\":\"nao encontrado\"}");
+        }
+    }
+
+    /** Credenciais de um header "Authorization: Basic base64(user:pass)". */
+    private static String[] basicCreds(String header) {
+        if (header == null) return null;
+        String h = header.trim();
+        if (h.length() < 6 || !h.substring(0, 6).equalsIgnoreCase("basic ")) return null;
+        try {
+            String dec = new String(Base64.decode(h.substring(6).trim(), Base64.DEFAULT), "UTF-8");
+            int c = dec.indexOf(':');
+            if (c < 0) return null;
+            return new String[]{dec.substring(0, c), dec.substring(c + 1)};
+        } catch (Exception e) {
+            return null;
         }
     }
 
@@ -312,10 +395,24 @@ public final class HttpServer {
         out.write(data);
     }
 
+    private void sendUnauthorized(OutputStream out) throws IOException {
+        byte[] data = "{\"error\":\"auth\"}".getBytes("UTF-8");
+        StringBuilder h = new StringBuilder();
+        h.append("HTTP/1.1 401 Unauthorized\r\n");
+        h.append("WWW-Authenticate: Basic realm=\"LRF\"\r\n");
+        h.append("Content-Type: application/json; charset=utf-8\r\n");
+        h.append("Content-Length: ").append(data.length).append("\r\n");
+        h.append("Cache-Control: no-store\r\n");
+        h.append("Connection: close\r\n\r\n");
+        out.write(h.toString().getBytes("UTF-8"));
+        out.write(data);
+    }
+
     private static String codeText(int code) {
         switch (code) {
             case 200: return "OK";
             case 400: return "Bad Request";
+            case 401: return "Unauthorized";
             case 404: return "Not Found";
             case 405: return "Method Not Allowed";
             case 413: return "Payload Too Large";

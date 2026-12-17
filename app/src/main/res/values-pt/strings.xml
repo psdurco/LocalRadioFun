@@ -48,4 +48,43 @@
     <string name="root_usb">Armazenamento USB (%1$s)</string>
     <string name="root_volume">Volume externo (%1$s)</string>
     <string name="cable_only">Usar só cabo</string>
+
+    <!-- Configurações (v0.8.0) -->
+    <string name="settings_btn">⚙ Configurações</string>
+    <string name="settings_android_conf">Android Conf</string>
+    <string name="settings_android_conf_fail">Não foi possível abrir as configurações do Android.</string>
+    <string name="settings_dev_mode">Ativar modo desenvolvedor (USB + ADB em rede)</string>
+    <string name="settings_dev_mode_hint">Liga as Opções do desenvolvedor, a depuração USB e o ADB em rede na porta 5555.</string>
+    <string name="settings_dev_mode_ok">Modo desenvolvedor ativado (depuração USB + ADB em rede na porta 5555).</string>
+    <string name="settings_dev_mode_net">Rede: %1$s</string>
+    <string name="settings_dev_mode_fail">Não foi possível ativar o modo desenvolvedor (precisa de root ou WRITE_SECURE_SETTINGS).</string>
+    <string name="settings_fix_ip">Fixar IP</string>
+    <string name="settings_fix_ip_now">IP atual: %1$s</string>
+    <string name="settings_fix_ip_ok">IP fixo ativo: %1$s</string>
+    <string name="settings_fix_ip_saved">IP fixo salvo: %1$s</string>
+    <string name="settings_fix_ip_reboot">Reinicie o aparelho para aplicar.</string>
+    <string name="settings_fix_ip_fail">Não foi possível fixar o IP; mantendo DHCP.</string>
+    <string name="settings_fix_ip_none">Nenhum IP IPv4 ativo encontrado.</string>
+    <string name="settings_title">Configurações</string>
+    <string name="settings_close">Fechar</string>
+    <string name="qr_creds">Usuário %1$s · Senha %2$s</string>
+    <string name="settings_login_title">Login (usuário e senha)</string>
+    <string name="settings_login_enable">Exigir usuário e senha para abrir a página web</string>
+    <string name="settings_login_user">Usuário</string>
+    <string name="settings_login_pass">Senha</string>
+    <string name="settings_login_newpass">Gerar nova senha</string>
+    <string name="settings_login_hint">O QR Code leva o usuário e a senha; quem escanear abre a página já autenticado.</string>
+    <string name="settings_time_title">Aviso de hora — vinhetas de saudação</string>
+    <string name="settings_time_hint">Escolha uma vinheta MP3 para cada período (ex.: da pasta Vinhetas no SD/USB/pendrive). Com a vinheta, a voz fala só as horas.</string>
+    <string name="settings_vinheta_dia">Bom dia</string>
+    <string name="settings_vinheta_tarde">Boa tarde</string>
+    <string name="settings_vinheta_noite">Boa noite</string>
+    <string name="settings_vinheta_none">(nenhuma)</string>
+    <string name="settings_vinheta_choose">Escolher</string>
+    <string name="settings_vinheta_chooser">Escolher a vinheta</string>
+    <string name="settings_vinheta_no_jingle">(sem vinheta — a voz fala a saudação)</string>
+    <string name="settings_dj_title">Modo DJ</string>
+    <string name="settings_dj_enable">Ativar modo DJ (exibe a aba DJ na página web)</string>
+    <string name="settings_dj_hint">O modo DJ cria playlists por horário e estende a busca a todas as pastas (vinhetas, efeitos…). Desligado: busca só na pasta Musicas/Music.</string>
+    <string name="settings_no_service">Serviço da rádio iniciando… tente de novo em instantes.</string>
 </resources>

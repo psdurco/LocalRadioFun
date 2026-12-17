@@ -48,4 +48,43 @@
     <string name="root_usb">USB storage (%1$s)</string>
     <string name="root_volume">External volume (%1$s)</string>
     <string name="cable_only">Cable only</string>
+
+    <!-- Settings (v0.8.0) -->
+    <string name="settings_btn">⚙ Settings</string>
+    <string name="settings_android_conf">Android Conf</string>
+    <string name="settings_android_conf_fail">Could not open the Android settings.</string>
+    <string name="settings_dev_mode">Enable developer mode (USB + network ADB)</string>
+    <string name="settings_dev_mode_hint">Turns on Developer options, USB debugging and ADB over network on port 5555.</string>
+    <string name="settings_dev_mode_ok">Developer mode enabled (USB debugging + ADB network on port 5555).</string>
+    <string name="settings_dev_mode_net">Network: %1$s</string>
+    <string name="settings_dev_mode_fail">Could not enable developer mode (requires root or WRITE_SECURE_SETTINGS).</string>
+    <string name="settings_fix_ip">Fix IP</string>
+    <string name="settings_fix_ip_now">Current IP: %1$s</string>
+    <string name="settings_fix_ip_ok">Static IP active: %1$s</string>
+    <string name="settings_fix_ip_saved">Static IP saved: %1$s</string>
+    <string name="settings_fix_ip_reboot">Restart the device to apply.</string>
+    <string name="settings_fix_ip_fail">Could not fix the IP; keeping DHCP.</string>
+    <string name="settings_fix_ip_none">No active IPv4 address found.</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_close">Close</string>
+    <string name="qr_creds">User %1$s · Password %2$s</string>
+    <string name="settings_login_title">Login (user and password)</string>
+    <string name="settings_login_enable">Require user and password to open the web page</string>
+    <string name="settings_login_user">User</string>
+    <string name="settings_login_pass">Password</string>
+    <string name="settings_login_newpass">New password</string>
+    <string name="settings_login_hint">The QR Code carries the user and password, so the reader opens the page already logged in.</string>
+    <string name="settings_time_title">Spoken time — greeting jingles</string>
+    <string name="settings_time_hint">Pick an MP3 jingle for each period (e.g. from the Vinhetas folder on SD/USB/pendrive). With a jingle set, the voice speaks only the time.</string>
+    <string name="settings_vinheta_dia">Good morning</string>
+    <string name="settings_vinheta_tarde">Good afternoon</string>
+    <string name="settings_vinheta_noite">Good evening</string>
+    <string name="settings_vinheta_none">(none)</string>
+    <string name="settings_vinheta_choose">Choose</string>
+    <string name="settings_vinheta_chooser">Choose the jingle</string>
+    <string name="settings_vinheta_no_jingle">(no jingle — the voice says the greeting)</string>
+    <string name="settings_dj_title">DJ mode</string>
+    <string name="settings_dj_enable">Enable DJ mode (shows the DJ tab on the web page)</string>
+    <string name="settings_dj_hint">DJ mode creates scheduled playlists and extends the search to every folder (jingles, effects…). Off: search only in the Musicas/Music folder.</string>
+    <string name="settings_no_service">Radio service starting… try again in a moment.</string>
 </resources>

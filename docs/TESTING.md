@@ -428,3 +428,84 @@ hora: arquivo gerado 2342_pt.wav (167492 B, pt_BR, pitch=1.0899999, rate=1.04) t
 - Expressive variation is text + standard `pitch`/`rate` TTS parameters
   (`voiceParams`), no extra library; time disabled with interval 10 on both
   devices after the tests.
+
+## 17. Settings, login, jingles, DJ mode, volume, normalization (v0.8.0)
+
+- Emulator Android TV 11 (API 30) and real TV Box (Android 10, armv7),
+  release APK 0.8.0 installed over 0.7.2 with the same release key.
+- Settings dialog: login toggle with fixed users `Local`/`Radio`/`Fun` and
+  8-character random token; QR Code includes `?u=...&p=...`; web client opens
+  with login overlay; without credentials `/api/state` returns 401, with
+  credentials 200; HTML/CSS/JS stay public. New password generated.
+- Spoken time with jingles: morning/afternoon/evening MP3 selected in Settings
+  plays first and the TTS slot is generated as `_h.wav` (hours only); without
+  jingle the greeting phrase is used; audio revision 5 purged old WAVs.
+- DJ mode: toggle on shows the DJ tab; named playlists with start/end daily
+  window, items, save/edit/delete/queue-now/export/import plain text; playlist
+  enqueued in window, random mode outside; playlists persisted in app private
+  storage (`dj_playlists.json`); server search extends to all library folders
+  when DJ mode is on and is restricted to `Musicas`/`Music` when off.
+- Device volume: slider visible when DJ mode enabled; `POST /api/volume`
+  changes `AudioManager` `STREAM_MUSIC`; state reports `volume.level/max`.
+  Normalizer: per-track RMS measured (3 × 4 s windows), target -16 dBFS,
+  attenuation/enhancer applied to music and TTS; logs `LRF-Norm`.
+- i18n: app and web strings verified in en-US and pt-BR (key parity for all
+  tabs, settings labels, login, DJ editor, volume, time).
+
+## 18. v0.8.1 features, emulator verification and final APK
+
+- Build 0.8.1 (versionCode 11): Settings adds **Android Conf**, **Enable
+  developer mode (USB + network ADB)** and **Fix IP** with **Current IP**;
+  D-pad/mouse focus navigation; web DJ editor folder browser and **Added**
+  disabled button; server-side duplicate protection; playback snapshot and
+  resume across restart/reboot; `LEANBACK_LAUNCHER` filter and boot/launcher
+  helpers; `DevMode`, `NetworkFixer` classes.
+- Emulator (Android TV 11, API 30, en-US for screenshots, pt-BR for logic
+  tests, test library 18 MP3 from real tracks + jingles):
+  - **Fix IP** without root: toast/status "Could not fix the IP; keeping
+    DHCP."; network untouched and playback continued (`LRF-NetFix` logged no
+    `su`); with current IP displayed as `Wi-Fi · 192.0.2.10` under
+    `public_url` override.
+  - **DJ editor**: Library → Internal storage → Musicas → Anos 80 → track
+    added; button changed to **Added** (disabled) in folder list and in search
+    results; removing from playlist re-enabled `+ Add`; text search `Bom dia`
+    also showed disabled state for selected track; server save/import
+    deduplication by id tested via API.
+  - **Persistence/resume**: playlist `__EMU_RESUME__` (long track + two short
+    tracks) saved and queued; after app restart resumed same track at 10,409
+    ms with queue intact; after a full emulator reboot resumed same long track
+    at 10,071 ms, queue restored once (no duplicate enqueue), playlist present
+    in `/api/dj/list`, LRF resumed as HOME and new boot log showed LRF-Player
+    `retomando: ... em 10071 ms [DJ __EMU_RESUME__] (fila 2)`.
+  - **Web UI** (English via navigator language): desktop 1280x963, mobile
+    420x932@2, DJ editor with folder browser and Added disabled; screenshots
+    saved under `docs/screenshots/03,04,05,06,07,08`.
+  - **Final APK install policy**: all critical network/UI/persistence tests
+    were executed on the emulator before installing the final release build on
+    the real TV Box.
+- Rooted TV Box (Android 10/API 29, armv7, 1280x720):
+  - Static IP for both interfaces: Ethernet 192.0.2.69/22 via
+    `/data/misc/ethernet/ipconfig.txt`; Wi-Fi via `WifiConfigStore.xml`
+    `IpConfiguration`; `dumpsys ethernet` shows `IP assignment: STATIC`;
+    connectivity and DNS verified after reboot; ADB 5555 and HTTP 8090 answer
+    on both addresses (documentation uses RFC 5737 addresses only).
+  - Developer mode: one click enabled Developer options, USB debugging,
+    `persist.adb.tcp.port=5555` (and service prop/adbd restart); state
+    persisted and was re-applied at boot; network shown in toast/status.
+  - Launcher/boot: boot autorun package and HOME role restored by the service;
+    LRF opened on top at boot (YouTube autostart no longer triggers); D-pad
+    focus/OK navigation and mouse clicks verified on screen; Android Conf
+    opened Android TV settings.
+  - TTS: installed eSpeak NG 1.52.0 (`com.reecedunn.espeak`), set default
+    engine; voice data extracted on first use (`app_voices/espeak-ng-data`);
+    selected **Female / Variant 3** (`f3`) in eSpeak settings; generated WAV
+    for "Boa noite! São 6 horas e 30 minutos!" measured 2.71 s and median
+    fundamental frequency ~232 Hz (previous male slots ~97–112 Hz); spoken
+    at slot time with ducking, normalized voice; `ttsReady: true`,
+    `ttsUnavailable: false`, `nextReady: true`.
+  - Final release `apk/LRF-v0.8.1-release.apk` (and debug
+    `apk/LRF-v0.8.1-debug.apk`) installed; library 228 tracks playing, volume
+    12/15, time active every 10 min, static IPs active, HOME = LRF, ADB 5555.
+- Git: playlists/MP3s remain ignored (`*.mp3`, `playlist/`, `test-music/`);
+  `apk/` with release/debug APK and SHA256SUMS is tracked; README and
+  screenshots updated in English.

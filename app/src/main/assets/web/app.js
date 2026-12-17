@@ -53,6 +53,62 @@
       add_error: 'Não deu para adicionar.',
       no_conn: 'Sem conexão com a rádio.',
       rescanning: 'Reindexando a biblioteca…',
+      tab_radio: 'Rádio',
+      tab_dj: 'Modo DJ',
+      tabs_aria: 'Seções',
+      login_user_aria: 'Usuário',
+      dj_import_ph: 'nome: Minha playlist\ninicio: 18:00\nfim: 20:00\nArtista - Música.mp3',
+      login_title: 'Entrar',
+      login_hint: 'Esta rádio pede usuário e senha. Use os dados do QR Code (entra sem digitar) ou digite abaixo.',
+      login_pass_ph: 'Senha',
+      login_enter: 'Entrar',
+      login_err: 'Usuário ou senha inválidos.',
+      dj_playlists: 'Playlists do modo DJ',
+      dj_hint: 'Crie playlists com nome e horário de início e fim. Na janela, a playlist entra na fila; sem playlist no horário, a rádio segue no modo sorteio.',
+      dj_new: '+ Nova playlist',
+      dj_editor_new: 'Nova playlist',
+      dj_editor_edit: 'Editar playlist',
+      dj_name: 'Nome',
+      dj_name_ph: 'Ex.: Sexta Rock',
+      dj_start: 'Início',
+      dj_end: 'Fim',
+      dj_search_ph: 'Pesquisar faixa para adicionar…',
+      dj_browse_title: 'Pastas (músicas e vinhetas)',
+      dj_search_title: 'Pesquisar faixa',
+      dj_items: 'Faixas da playlist',
+      dj_save: 'Salvar playlist',
+      dj_cancel: 'Cancelar',
+      dj_edit: 'Editar',
+      dj_run: 'Enfileirar agora',
+      dj_export: 'Exportar',
+      dj_delete: 'Excluir',
+      dj_delete_confirm: 'Excluir a playlist “{name}”?',
+      dj_import: 'Importar playlist (.txt)',
+      dj_import_hint: 'Cole o texto ou escolha um arquivo. O app procura cada faixa na biblioteca e adiciona na fila se o horário for pertinente.',
+      dj_do_import: 'Importar',
+      dj_add: '+ Adicionar',
+      dj_added: 'Adicionada',
+      dj_already: 'Já está na playlist',
+      dj_remove: 'Remover',
+      dj_no_results: 'Nenhuma faixa encontrada.',
+      dj_no_items: 'Nenhuma faixa na playlist ainda.',
+      dj_missing: 'não encontrada',
+      dj_saved: 'Playlist salva.',
+      dj_saved_enq: 'Playlist salva e {n} faixa(s) adicionada(s) à fila.',
+      dj_name_required: 'Dê um nome à playlist.',
+      dj_bad_time: 'Informe início e fim válidos (HH:MM).',
+      dj_err: 'Não deu para salvar a playlist.',
+      dj_deleted: 'Playlist excluída.',
+      dj_enq: '{n} faixa(s) adicionada(s) à fila.',
+      dj_enq_zero: 'Nenhuma faixa encontrada na biblioteca.',
+      dj_exported: 'Arquivo exportado: {f}',
+      dj_export_err: 'Não deu para exportar.',
+      dj_import_done: 'Importada: {ok} faixa(s) encontrada(s), {miss} não encontrada(s).',
+      dj_import_enq: ' {n} adicionada(s) à fila agora.',
+      dj_import_err: 'Não deu para importar.',
+      dj_empty: 'Nenhuma playlist criada ainda.',
+      dj_tracks_n: '{n} faixa(s)',
+      volume_aria: 'Volume do aparelho',
     },
     en: {
       tagline: 'Your radio. Your home. Your playlist.',
@@ -103,6 +159,62 @@
       add_error: 'Could not add it.',
       no_conn: 'No connection to the radio.',
       rescanning: 'Re-indexing the library…',
+      tab_radio: 'Radio',
+      tab_dj: 'DJ mode',
+      tabs_aria: 'Sections',
+      login_user_aria: 'User',
+      dj_import_ph: 'nome: My playlist\ninicio: 18:00\nfim: 20:00\nArtist - Song.mp3',
+      login_title: 'Sign in',
+      login_hint: 'This radio asks for a user and password. Use the QR Code data (signs in without typing) or type below.',
+      login_pass_ph: 'Password',
+      login_enter: 'Sign in',
+      login_err: 'Invalid user or password.',
+      dj_playlists: 'DJ mode playlists',
+      dj_hint: 'Create named playlists with a start and end time. In the window the playlist enters the queue; with no playlist at that time, the radio keeps on random mode.',
+      dj_new: '+ New playlist',
+      dj_editor_new: 'New playlist',
+      dj_editor_edit: 'Edit playlist',
+      dj_name: 'Name',
+      dj_name_ph: 'e.g. Friday Rock',
+      dj_start: 'Start',
+      dj_end: 'End',
+      dj_search_ph: 'Search a song to add…',
+      dj_browse_title: 'Folders (music & jingles)',
+      dj_search_title: 'Search song',
+      dj_items: 'Playlist songs',
+      dj_save: 'Save playlist',
+      dj_cancel: 'Cancel',
+      dj_edit: 'Edit',
+      dj_run: 'Queue now',
+      dj_export: 'Export',
+      dj_delete: 'Delete',
+      dj_delete_confirm: 'Delete the playlist “{name}”?',
+      dj_import: 'Import playlist (.txt)',
+      dj_import_hint: 'Paste the text or pick a file. The app looks up each song in the library and queues it when the time is right.',
+      dj_do_import: 'Import',
+      dj_add: '+ Add',
+      dj_added: 'Added',
+      dj_already: 'Already in the playlist',
+      dj_remove: 'Remove',
+      dj_no_results: 'No songs found.',
+      dj_no_items: 'No songs in the playlist yet.',
+      dj_missing: 'not found',
+      dj_saved: 'Playlist saved.',
+      dj_saved_enq: 'Playlist saved and {n} song(s) queued.',
+      dj_name_required: 'Give the playlist a name.',
+      dj_bad_time: 'Enter a valid start and end time (HH:MM).',
+      dj_err: 'Could not save the playlist.',
+      dj_deleted: 'Playlist deleted.',
+      dj_enq: '{n} song(s) queued.',
+      dj_enq_zero: 'No song found in the library.',
+      dj_exported: 'File exported: {f}',
+      dj_export_err: 'Could not export.',
+      dj_import_done: 'Imported: {ok} song(s) found, {miss} not found.',
+      dj_import_enq: ' {n} queued now.',
+      dj_import_err: 'Could not import.',
+      dj_empty: 'No playlist created yet.',
+      dj_tracks_n: '{n} song(s)',
+      volume_aria: 'Device volume',
     }
   };
 
@@ -196,9 +308,57 @@
     }, 2300);
   }
 
+  // ---------------------------------------------------------------- login
+  var AUTH_KEY = 'lrf_auth';
+  var auth = null;
+  try { auth = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); } catch (e) { auth = null; }
+
+  function saveAuth(u, p) {
+    auth = { u: u, p: p };
+    try { localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); } catch (e) { /* modo privado */ }
+  }
+
+  function basicHeader() {
+    if (!auth || !auth.u || !auth.p) return null;
+    try { return 'Basic ' + btoa(auth.u + ':' + auth.p); } catch (e) { return null; }
+  }
+
+  function showLogin(err) {
+    var ov = $('loginOverlay');
+    if (!ov) return;
+    ov.hidden = false;
+    if (auth && auth.u) $('loginUser').value = auth.u;
+    var e = $('loginErr');
+    if (e) e.hidden = !err;
+  }
+
+  function hideLogin() {
+    var ov = $('loginOverlay');
+    if (ov) ov.hidden = true;
+  }
+
+  // Wrapper de fetch: injeta o Basic auth e abre o login quando a API pedir.
+  function api(url, opts) {
+    opts = opts || {};
+    var headers = opts.headers || {};
+    var h = basicHeader();
+    if (h) headers['Authorization'] = h;
+    opts.headers = headers;
+    if (!opts.cache) opts.cache = 'no-store';
+    return fetch(url, opts).then(function (r) {
+      if (r.status === 401) {
+        showLogin(false);
+        var err = new Error('auth');
+        err.auth = true;
+        throw err;
+      }
+      return r;
+    });
+  }
+
   // ---------------------------------------------------------------- estado
   function loadState() {
-    fetch('/api/state', { cache: 'no-store' })
+    api('/api/state', { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(function (j) {
         state = j;
@@ -224,6 +384,7 @@
 
   function renderState() {
     if (!state) return;
+    syncTabs();
     var cur = state.current;
     var q = state.queue || [];
 
@@ -294,6 +455,39 @@
     }
     var skipBtn = $('skipBtn');
     if (skipBtn && !skipBtn.classList.contains('busy')) skipBtn.disabled = !cur;
+
+    syncVolume(state);
+  }
+
+  // ------------------------------------------------- volume e "tocar agora"
+  var volDragging = false;
+  var volTimer = 0;
+
+  function syncVolume(st) {
+    var row = $('volumeRow'), rng = $('volumeRange'), val = $('volumeVal');
+    if (!row || !rng) return;
+    var enabled = !!(st && st.dj && st.dj.enabled);
+    row.hidden = !enabled;
+    if (!enabled) return;
+    var v = st.volume || {};
+    var max = (v.max && v.max > 0) ? v.max : 15;
+    var level = typeof v.level === 'number' ? v.level : 0;
+    rng.max = String(max);
+    if (document.activeElement !== rng && !volDragging) rng.value = String(level);
+    var shown = parseInt(rng.value, 10);
+    if (isNaN(shown)) shown = level;
+    val.textContent = Math.round((shown / max) * 100) + '%';
+  }
+
+  function sendVolume(level) {
+    api('/api/volume', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ level: level })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j && j.ok) loadState(); })
+      .catch(function () { });
   }
 
   // ---------------------------------------------------------------- browse
@@ -303,7 +497,7 @@
     $('search').value = '';
     $('browseRoot').innerHTML = '<p class="empty"><span class="spinner"></span> ' + esc(t('loading')) + '</p>';
     renderCrumbs(currentPath);
-    fetch('/api/browse?path=' + encodeURIComponent(currentPath), { cache: 'no-store' })
+    api('/api/browse?path=' + encodeURIComponent(currentPath), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (seq !== viewSeq) return;
@@ -405,7 +599,7 @@
     var seq = ++searchSeq;
     $('browseRoot').innerHTML = '<p class="empty"><span class="spinner"></span> ' + esc(t('searching')) + '</p>';
     $('crumbs').innerHTML = '<span class="here">' + esc(t('results')) + '</span>';
-    fetch('/api/search?q=' + encodeURIComponent(q), { cache: 'no-store' })
+    api('/api/search?q=' + encodeURIComponent(q), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (seq !== searchSeq) return;
@@ -437,7 +631,7 @@
     }
     btn.disabled = true;
     btn.textContent = '…';
-    fetch('/api/add', {
+    api('/api/add', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: id, dj: dj })
@@ -464,11 +658,448 @@
       });
   }
 
+  // ---------------------------------------------------------------- modo DJ
+  var djTab = false;
+  var djPlaylists = [];
+  var djEditing = null;
+  var djItems = [];
+  var djResultsData = [];
+  var djSearchSeq = 0;
+  var djSearchTimer = 0;
+  var djBrowseSeq = 0;
+  var djBrowsePath = '';
+  var djBrowseData = { path: '', parent: null, folders: [], tracks: [] };
+
+  function djHasTrack(id) {
+    if (!id) return false;
+    for (var i = 0; i < djItems.length; i++) {
+      if (djItems[i].id === id) return true;
+    }
+    return false;
+  }
+
+  function djFindPick(id) {
+    var i;
+    for (i = 0; i < djResultsData.length; i++) {
+      if (djResultsData[i].id === id) return djResultsData[i];
+    }
+    var tracks = djBrowseData.tracks || [];
+    for (i = 0; i < tracks.length; i++) {
+      if (tracks[i].id === id) return tracks[i];
+    }
+    return null;
+  }
+
+  function djPickBtnHtml(tr) {
+    if (djHasTrack(tr.id)) {
+      return '<button class="add" type="button" disabled title="' + esc(t('dj_already'))
+        + '" aria-label="' + esc(t('dj_already')) + '">' + esc(t('dj_added')) + '</button>';
+    }
+    return '<button class="add" type="button" data-djadd="' + esc(tr.id) + '">'
+      + esc(t('dj_add')) + '</button>';
+  }
+
+  function djTrackRowHtml(tr) {
+    var picked = djHasTrack(tr.id);
+    return '<div class="row track' + (picked ? ' picked' : '') + '">'
+      + '<span class="ico">🎵</span>'
+      + '<span class="name">' + esc(tr.title)
+      + (tr.folder ? '<small>' + esc(tr.folder) + '</small>' : '') + '</span>'
+      + djPickBtnHtml(tr) + '</div>';
+  }
+
+  function djFolderRowHtml(f) {
+    var sub = (f.root ? esc(t('library')) + ' · ' : '') + (f.count || 0) + ' MP3'
+      + (f.root ? esc(t('root_tag')) : '');
+    return '<div class="row folder" role="button" tabindex="0" data-djbrowse="' + esc(f.path) + '">'
+      + '<span class="ico">📁</span>'
+      + '<span class="name">' + esc(f.name) + '<small>' + sub + '</small></span>'
+      + '<span class="arrow">›</span></div>';
+  }
+
+  function renderDjCrumbs(path) {
+    var c = $('djCrumbs');
+    if (!c) return;
+    if (!path) {
+      c.innerHTML = '<span class="here">' + esc(t('library')) + '</span>';
+      return;
+    }
+    var parts = path.split('/');
+    var html = '<button type="button" data-djbcrumb="">' + esc(t('library')) + '</button>';
+    var acc = '';
+    for (var i = 0; i < parts.length; i++) {
+      acc = i === 0 ? parts[0] : acc + '/' + parts[i];
+      html += '<span class="sep">›</span>';
+      var label = i === 0 ? rootLabel(parts[0]) : parts[i];
+      if (i === parts.length - 1) {
+        html += '<span class="here">' + esc(label) + '</span>';
+      } else {
+        html += '<button type="button" data-djbcrumb="' + esc(acc) + '">' + esc(label) + '</button>';
+      }
+    }
+    c.innerHTML = html;
+  }
+
+  function renderDjBrowse() {
+    var box = $('djBrowse');
+    if (!box) return;
+    var folders = djBrowseData.folders || [];
+    var tracks = djBrowseData.tracks || [];
+    var html = '';
+    if (folders.length) {
+      for (var i = 0; i < folders.length; i++) html += djFolderRowHtml(folders[i]);
+    }
+    if (tracks.length) {
+      html += '<div class="sec-title">' + esc(t('tracks')) + '</div>';
+      for (var k = 0; k < tracks.length; k++) html += djTrackRowHtml(tracks[k]);
+    }
+    if (!html) html = '<p class="empty">' + esc(t('empty_folder')) + '</p>';
+    box.innerHTML = html;
+  }
+
+  function loadDjBrowse(path) {
+    djBrowsePath = path || '';
+    var seq = ++djBrowseSeq;
+    $('djBrowse').innerHTML = '<p class="empty"><span class="spinner"></span> ' + esc(t('loading')) + '</p>';
+    renderDjCrumbs(djBrowsePath);
+    api('/api/browse?path=' + encodeURIComponent(djBrowsePath), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (seq !== djBrowseSeq) return;
+        if (j.error) {
+          $('djBrowse').innerHTML = '<p class="empty">' + esc(j.error) + '</p>';
+          return;
+        }
+        djBrowseData = j;
+        renderDjBrowse();
+      })
+      .catch(function () {
+        if (seq === djBrowseSeq) {
+          $('djBrowse').innerHTML = '<p class="empty">' + esc(t('error_open')) + '</p>';
+        }
+      });
+  }
+
+  function djOn() {
+    return !!(state && state.dj && state.dj.enabled);
+  }
+
+  function syncTabs() {
+    var on = djOn();
+    var btn = $('tabDj');
+    if (btn) btn.hidden = !on;
+    if (!on && djTab) switchTab('radio');
+  }
+
+  function switchTab(which) {
+    if (which === 'dj' && !djOn()) which = 'radio';
+    djTab = which === 'dj';
+    $('viewRadio').hidden = djTab;
+    $('viewDj').hidden = !djTab;
+    $('tabRadio').classList.toggle('active', !djTab);
+    $('tabDj').classList.toggle('active', djTab);
+    if (djTab) loadDjList();
+  }
+
+  function loadDjList() {
+    if (!djOn()) return;
+    api('/api/dj/list', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        djPlaylists = j.playlists || [];
+        renderDjList();
+      })
+      .catch(function () { });
+  }
+
+  function renderDjList() {
+    $('djCount').textContent = djPlaylists.length;
+    var box = $('djList');
+    if (!djPlaylists.length) {
+      box.innerHTML = '<p class="empty">' + esc(t('dj_empty')) + '</p>';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < djPlaylists.length; i++) {
+      var p = djPlaylists[i];
+      html += '<div class="dj-row">'
+        + '<div class="dj-row-main"><span class="dj-row-name">' + esc(p.name) + '</span>'
+        + '<small>' + esc(p.start) + '–' + esc(p.end) + ' · ' + esc(t('dj_tracks_n', { n: p.count || 0 })) + '</small></div>'
+        + '<div class="dj-row-btns">'
+        + '<button class="ghost" type="button" data-djrun="' + esc(p.id) + '">' + esc(t('dj_run')) + '</button>'
+        + '<button class="ghost" type="button" data-djedit="' + esc(p.id) + '">' + esc(t('dj_edit')) + '</button>'
+        + '<button class="ghost" type="button" data-djexport="' + esc(p.id) + '">' + esc(t('dj_export')) + '</button>'
+        + '<button class="ghost danger" type="button" data-djdel="' + esc(p.id) + '">' + esc(t('dj_delete')) + '</button>'
+        + '</div></div>';
+    }
+    box.innerHTML = html;
+  }
+
+  function findPl(id) {
+    for (var i = 0; i < djPlaylists.length; i++) {
+      if (djPlaylists[i].id === id) return djPlaylists[i];
+    }
+    return null;
+  }
+
+  function openDjEditor(pl) {
+    djEditing = pl || null;
+    djItems = [];
+    if (pl) {
+      for (var i = 0; i < (pl.items || []).length; i++) {
+        var it = pl.items[i];
+        djItems.push({
+          id: it.id || '', ref: it.ref || '', title: it.title || it.ref || '',
+          folder: it.folder || '', found: !!it.found
+        });
+      }
+    }
+    $('djEditorTitle').textContent = pl ? t('dj_editor_edit') : t('dj_editor_new');
+    $('djNamePl').value = pl ? pl.name : '';
+    $('djStart').value = pl ? pl.start : '18:00';
+    $('djEnd').value = pl ? pl.end : '20:00';
+    $('djSearch').value = '';
+    djResultsData = [];
+    $('djResults').innerHTML = '';
+    djBrowseData = { path: '', parent: null, folders: [], tracks: [] };
+    renderDjItems();
+    $('djEditor').hidden = false;
+    loadDjBrowse('');
+    try { $('djEditor').scrollIntoView({ block: 'start' }); } catch (e) { }
+    $('djNamePl').focus();
+  }
+
+  function closeDjEditor() {
+    $('djEditor').hidden = true;
+    djEditing = null;
+    djItems = [];
+    djSearchSeq++;
+    djBrowseSeq++;
+    djResultsData = [];
+    $('djResults').innerHTML = '';
+    $('djBrowse').innerHTML = '';
+    $('djCrumbs').innerHTML = '';
+  }
+
+  function renderDjItems() {
+    $('djItemsCount').textContent = djItems.length;
+    var ol = $('djItems');
+    if (!djItems.length) {
+      ol.innerHTML = '<li class="empty">' + esc(t('dj_no_items')) + '</li>';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < djItems.length; i++) {
+      var it = djItems[i];
+      html += '<li><span class="idx">' + (i + 1) + '</span>'
+        + '<span class="ttl">' + esc(it.title)
+        + (it.found === false ? ' <span class="miss">(' + esc(t('dj_missing')) + ')</span>' : '') + '</span>'
+        + '<span class="fld">' + esc(it.folder || '') + '</span>'
+        + '<button class="ghost" type="button" data-djremove="' + i + '">' + esc(t('dj_remove')) + '</button></li>';
+    }
+    ol.innerHTML = html;
+  }
+
+  function refreshDjPickers() {
+    renderDjBrowse();
+    if (djResultsData.length) renderDjSearch();
+  }
+
+  function renderDjSearch() {
+    var box = $('djResults');
+    if (!box) return;
+    if (!djResultsData.length) {
+      box.innerHTML = '<p class="empty">' + esc(t('dj_no_results')) + '</p>';
+      return;
+    }
+    var html = '<div class="sec-title">' + esc(t('tracks_found')) + '</div>';
+    for (var i = 0; i < djResultsData.length; i++) html += djTrackRowHtml(djResultsData[i]);
+    box.innerHTML = html;
+  }
+
+  function djDoSearch(q) {
+    var seq = ++djSearchSeq;
+    if (q.length < 2) {
+      djResultsData = [];
+      $('djResults').innerHTML = '';
+      return;
+    }
+    $('djResults').innerHTML = '<p class="empty"><span class="spinner"></span> ' + esc(t('searching')) + '</p>';
+    api('/api/search?q=' + encodeURIComponent(q), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (seq !== djSearchSeq) return;
+        djResultsData = j.tracks || [];
+        renderDjSearch();
+      })
+      .catch(function () { });
+  }
+
+  function saveDjPlaylist() {
+    var name = $('djNamePl').value.trim();
+    if (!name) { toast(t('dj_name_required')); return; }
+    var st = $('djStart').value, en = $('djEnd').value;
+    if (!st || !en) { toast(t('dj_bad_time')); return; }
+    var payload = {
+      id: djEditing ? djEditing.id : '',
+      name: name, start: st, end: en,
+      items: djItems.map(function (it) { return { id: it.id || '', ref: it.ref || '' }; })
+    };
+    api('/api/dj/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.ok) {
+          if (j.enqueued > 0) toast(t('dj_saved_enq', { n: j.enqueued }));
+          else toast(t('dj_saved'));
+          closeDjEditor();
+          loadDjList();
+          loadState();
+        } else {
+          var code = j && j.error;
+          toast(code === 'name_required' ? t('dj_name_required')
+            : code === 'bad_time' ? t('dj_bad_time') : t('dj_err'));
+        }
+      })
+      .catch(function () { toast(t('dj_err')); });
+  }
+
+  function exportDj(id) {
+    api('/api/dj/export', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: id })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.ok) { toast(t('dj_export_err')); return; }
+        try {
+          var blob = new Blob([j.text], { type: 'text/plain;charset=utf-8' });
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = j.filename || 'playlist.txt';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+          toast(t('dj_exported', { f: j.filename || 'playlist.txt' }));
+        } catch (e) { toast(t('dj_export_err')); }
+      })
+      .catch(function () { toast(t('dj_export_err')); });
+  }
+
+  function importDj() {
+    var txt = $('djImportText').value;
+    if (!txt.trim()) { toast(t('dj_import_err')); return; }
+    api('/api/dj/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: txt })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.ok) { toast(t('dj_import_err')); return; }
+        var msg = t('dj_import_done', { ok: j.found || 0, miss: (j.missing || []).length });
+        if (j.enqueued > 0) msg += t('dj_import_enq', { n: j.enqueued });
+        toast(msg);
+        $('djImportText').value = '';
+        var fi = $('djImportFile');
+        if (fi) fi.value = '';
+        loadDjList();
+        loadState();
+      })
+      .catch(function () { toast(t('dj_import_err')); });
+  }
+
   // ---------------------------------------------------------------- eventos
   document.addEventListener('click', function (ev) {
     var addBtn = ev.target.closest('[data-add]');
     if (addBtn) {
       addTrack(addBtn.getAttribute('data-add'), addBtn);
+      return;
+    }
+    var djAddBtn = ev.target.closest('[data-djadd]');
+    if (djAddBtn) {
+      if (djAddBtn.disabled) return;
+      var tid = djAddBtn.getAttribute('data-djadd');
+      var track = djFindPick(tid);
+      if (track && !djHasTrack(tid)) {
+        djItems.push({ id: track.id, ref: '', title: track.title, folder: track.folder || '', found: true });
+        renderDjItems();
+        refreshDjPickers();
+      }
+      return;
+    }
+    var djRem = ev.target.closest('[data-djremove]');
+    if (djRem) {
+      var ri = parseInt(djRem.getAttribute('data-djremove'), 10);
+      if (!isNaN(ri)) {
+        djItems.splice(ri, 1);
+        renderDjItems();
+        refreshDjPickers();
+      }
+      return;
+    }
+    var djFolderRow = ev.target.closest('[data-djbrowse]');
+    if (djFolderRow) {
+      loadDjBrowse(djFolderRow.getAttribute('data-djbrowse'));
+      return;
+    }
+    var djCrumb = ev.target.closest('#djCrumbs button[data-djbcrumb]');
+    if (djCrumb) {
+      loadDjBrowse(djCrumb.getAttribute('data-djbcrumb'));
+      return;
+    }
+    var djEd = ev.target.closest('[data-djedit]');
+    if (djEd) {
+      var pl = findPl(djEd.getAttribute('data-djedit'));
+      if (pl) openDjEditor(pl);
+      return;
+    }
+    var djDel = ev.target.closest('[data-djdel]');
+    if (djDel) {
+      var did = djDel.getAttribute('data-djdel');
+      var dpl = findPl(did);
+      if (!dpl) return;
+      if (!window.confirm(t('dj_delete_confirm', { name: dpl.name }))) return;
+      api('/api/dj/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: did })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (j && j.ok) toast(t('dj_deleted'));
+          if (djEditing && djEditing.id === did) closeDjEditor();
+          loadDjList();
+        })
+        .catch(function () { });
+      return;
+    }
+    var djRun = ev.target.closest('[data-djrun]');
+    if (djRun) {
+      var rid = djRun.getAttribute('data-djrun');
+      api('/api/dj/enqueue', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: rid })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (j && j.ok) {
+            toast(j.added > 0 ? t('dj_enq', { n: j.added }) : t('dj_enq_zero'));
+            loadState();
+          }
+        })
+        .catch(function () { });
+      return;
+    }
+    var djEx = ev.target.closest('[data-djexport]');
+    if (djEx) {
+      exportDj(djEx.getAttribute('data-djexport'));
       return;
     }
     var folderRow = ev.target.closest('[data-folder]');
@@ -488,6 +1119,12 @@
     if (folderRow) {
       ev.preventDefault();
       loadBrowse(folderRow.getAttribute('data-folder'));
+      return;
+    }
+    var djFolderRow = ev.target.closest && ev.target.closest('[data-djbrowse]');
+    if (djFolderRow) {
+      ev.preventDefault();
+      loadDjBrowse(djFolderRow.getAttribute('data-djbrowse'));
     }
   });
 
@@ -502,7 +1139,7 @@
   });
 
   $('refreshBtn').addEventListener('click', function () {
-    fetch('/api/rescan', { method: 'POST' })
+    api('/api/rescan', { method: 'POST' })
       .then(function () {
         toast(t('rescanning'));
         setTimeout(function () {
@@ -518,7 +1155,7 @@
     if (!btn || btn.classList.contains('busy')) return;
     btn.classList.add('busy');
     btn.disabled = true;
-    fetch('/api/skip', { method: 'POST' })
+    api('/api/skip', { method: 'POST' })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (j && j.ok) {
@@ -538,7 +1175,7 @@
   function saveTimeConfig() {
     var en = $('timeOn').checked;
     var iv = parseInt($('timeEvery').value, 10) || 10;
-    fetch('/api/time', {
+    api('/api/time', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ enabled: en, interval: iv })
@@ -553,11 +1190,100 @@
 
   var skipButton = $('skipBtn');
   if (skipButton) skipButton.addEventListener('click', skipTrack);
+  var volRange = $('volumeRange');
+  if (volRange) {
+    volRange.addEventListener('input', function () {
+      volDragging = true;
+      var max = parseInt(volRange.max, 10) || 15;
+      var lv = parseInt(volRange.value, 10) || 0;
+      $('volumeVal').textContent = Math.round((lv / max) * 100) + '%';
+      clearTimeout(volTimer);
+      volTimer = setTimeout(function () { volDragging = false; sendVolume(lv); }, 160);
+    });
+    volRange.addEventListener('change', function () {
+      volDragging = false;
+      var lv = parseInt(volRange.value, 10) || 0;
+      clearTimeout(volTimer);
+      sendVolume(lv);
+    });
+  }
   var timeOn = $('timeOn');
   if (timeOn) timeOn.addEventListener('change', saveTimeConfig);
   var timeEvery = $('timeEvery');
   if (timeEvery) timeEvery.addEventListener('change', saveTimeConfig);
 
+  // ---- abas e eventos do modo DJ
+  $('tabRadio').addEventListener('click', function () { switchTab('radio'); });
+  $('tabDj').addEventListener('click', function () { switchTab('dj'); });
+  $('djNew').addEventListener('click', function () { openDjEditor(null); });
+  $('djCancel').addEventListener('click', closeDjEditor);
+  $('djSave').addEventListener('click', saveDjPlaylist);
+  $('djImportBtn').addEventListener('click', importDj);
+  $('djSearch').addEventListener('input', function () {
+    var q = $('djSearch').value.trim();
+    clearTimeout(djSearchTimer);
+    if (q.length < 2) {
+      djSearchSeq++;
+      $('djResults').innerHTML = '';
+      return;
+    }
+    djSearchTimer = setTimeout(function () { djDoSearch(q); }, 250);
+  });
+  var djFile = $('djImportFile');
+  if (djFile) {
+    djFile.addEventListener('change', function () {
+      var f = djFile.files && djFile.files[0];
+      if (!f) return;
+      var fr = new FileReader();
+      fr.onload = function () { $('djImportText').value = String(fr.result || ''); };
+      fr.readAsText(f);
+    });
+  }
+
+  // ---- formulario de login (quando o APK pede usuario e senha)
+  var loginForm = $('loginForm');
+  if (loginForm) {
+    loginForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var u = $('loginUser').value;
+      var p = $('loginPass').value.trim();
+      fetch('/api/state', {
+        cache: 'no-store',
+        headers: { Authorization: 'Basic ' + btoa(u + ':' + p) }
+      })
+        .then(function (r) {
+          if (r.status === 401) {
+            $('loginErr').hidden = false;
+            return;
+          }
+          if (!r.ok) throw new Error('http ' + r.status);
+          saveAuth(u, p);
+          $('loginPass').value = '';
+          $('loginErr').hidden = true;
+          hideLogin();
+          loadState();
+          loadBrowse('');
+          if (djTab) loadDjList();
+        })
+        .catch(function () { $('loginErr').hidden = false; });
+    });
+  }
+
+  // ---- credenciais vindas do QR Code: ?u=Usuario&p=Senha (nao precisa digitar)
+  try {
+    var qp = new URLSearchParams(location.search);
+    var qu = qp.get('u');
+    var qpw = qp.get('p');
+    if (qu && qpw) {
+      saveAuth(qu, qpw);
+      qp.delete('u');
+      qp.delete('p');
+      var rest = qp.toString();
+      try {
+        history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+      } catch (e2) { }
+    }
+  } catch (e3) { }
 
   var djField = $('djName');
   if (djField) {

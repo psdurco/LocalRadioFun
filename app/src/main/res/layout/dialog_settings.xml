@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settingsScroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/card_bg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:id="@+id/settingsTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-condensed"
+            android:text="@string/settings_title"
+            android:textColor="@color/lrf_text"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <!-- ============================== LOGIN ============================== -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:letterSpacing="0.12"
+            android:text="@string/settings_login_title"
+            android:textAllCaps="true"
+            android:textColor="@color/lrf_amber"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <CheckBox
+            android:id="@+id/chkAuth"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/settings_login_enable"
+            android:textColor="@color/lrf_text"
+            android:textSize="15sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="84dp"
+                android:text="@string/settings_login_user"
+                android:textColor="@color/lrf_text_dim"
+                android:textSize="14sp" />
+
+            <Spinner
+                android:id="@+id/spAuthUser"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="160dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="84dp"
+                android:text="@string/settings_login_pass"
+                android:textColor="@color/lrf_text_dim"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/txtAuthPass"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:text=""
+                android:textColor="@color/lrf_amber"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnNewPass"
+                style="@style/LrfButtonGhost"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="16dp"
+                android:text="@string/settings_login_newpass" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/settings_login_hint"
+            android:textColor="@color/lrf_text_faint"
+            android:textSize="12sp" />
+
+        <!-- ============================== VINHETAS ============================== -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:letterSpacing="0.12"
+            android:text="@string/settings_time_title"
+            android:textAllCaps="true"
+            android:textColor="@color/lrf_amber"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/settings_time_hint"
+            android:textColor="@color/lrf_text_faint"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_vinheta_dia"
+                android:textColor="@color/lrf_text"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/vinDiaVal"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1.4"
+                android:ellipsize="middle"
+                android:singleLine="true"
+                android:text="@string/settings_vinheta_none"
+                android:textColor="@color/lrf_text_dim"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btnVinDia"
+                style="@style/LrfButtonSmall"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_vinheta_choose" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_vinheta_tarde"
+                android:textColor="@color/lrf_text"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/vinTardeVal"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1.4"
+                android:ellipsize="middle"
+                android:singleLine="true"
+                android:text="@string/settings_vinheta_none"
+                android:textColor="@color/lrf_text_dim"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btnVinTarde"
+                style="@style/LrfButtonSmall"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_vinheta_choose" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_vinheta_noite"
+                android:textColor="@color/lrf_text"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/vinNoiteVal"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1.4"
+                android:ellipsize="middle"
+                android:singleLine="true"
+                android:text="@string/settings_vinheta_none"
+                android:textColor="@color/lrf_text_dim"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btnVinNoite"
+                style="@style/LrfButtonSmall"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_vinheta_choose" />
+        </LinearLayout>
+
+        <!-- ============================== MODO DJ ============================== -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:letterSpacing="0.12"
+            android:text="@string/settings_dj_title"
+            android:textAllCaps="true"
+            android:textColor="@color/lrf_amber"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <CheckBox
+            android:id="@+id/chkDj"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/settings_dj_enable"
+            android:textColor="@color/lrf_text"
+            android:textSize="15sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/settings_dj_hint"
+            android:textColor="@color/lrf_text_faint"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:gravity="end|center_vertical"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnAndroidConf"
+                style="@style/LrfButtonGhost"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginRight="12dp"
+                android:text="@string/settings_android_conf" />
+
+            <Button
+                android:id="@+id/btnSettingsClose"
+                style="@style/LrfButtonSmall"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_close" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnDevMode"
+            style="@style/LrfButtonGhost"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/settings_dev_mode" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/settings_dev_mode_hint"
+            android:textColor="@color/lrf_text_faint"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/txtDevStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/lrf_amber"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btnFixIp"
+            style="@style/LrfButtonGhost"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/settings_fix_ip" />
+
+        <TextView
+            android:id="@+id/txtIpNow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/lrf_text_faint"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/txtFixIpStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/lrf_amber"
+            android:textSize="13sp"
+            android:visibility="gone" />
+    </LinearLayout>
+</ScrollView>

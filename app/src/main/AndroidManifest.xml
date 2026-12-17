@@ -25,6 +25,9 @@
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
+    <!-- Botao "modo desenvolvedor" das configuracoes: grava Settings.Global se concedido (ou via su) -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
 
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
@@ -58,10 +61,11 @@
             android:screenOrientation="landscape"
             android:windowSoftInputMode="stateAlwaysHidden">
 
-            <!-- Launcher padrao (icon na lista de apps) -->
+            <!-- Launcher padrao (icon na lista de apps; LEANBACK_LAUNCHER p/ Android TV) -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 

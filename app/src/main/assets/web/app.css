@@ -455,6 +455,8 @@ main {
   border-color: rgba(255, 176, 32, .35);
   outline: none;
 }
+.row.track.picked { opacity: .62; }
+.row.track.picked .add:disabled { opacity: 1; }
 
 .row .ico { font-size: clamp(17px, 2.4vw, 20px); flex: none; }
 .row .name { flex: 1; min-width: 0; font-size: clamp(14px, 1.9vw, 15px); overflow-wrap: anywhere; }
@@ -552,4 +554,176 @@ footer a:hover { color: var(--amber); }
   .progress-fill { transition: none; }
   .spinner { animation: none; }
   .toast { transition: none; }
+}
+
+/* ============================================================ v0.8.0 ===== */
+/* Abas (Radio / Modo DJ) */
+.tabs {
+  display: flex;
+  gap: 8px;
+  padding: 10px clamp(12px, 2.4vw, 20px) 0;
+}
+.tab {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--dim);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.tab.active { color: var(--bg); background: var(--amber); border-color: var(--amber); }
+
+/* Texto de ajuda dos cards */
+.hint { color: var(--faint); font-size: 13px; margin: 6px 0 10px; }
+
+/* Botoes fantasma (acao secundaria) */
+.dj-main button.ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--dim);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.dj-main button.ghost:hover { color: var(--text); border-color: var(--amber); }
+.dj-main button.ghost.danger:hover { color: var(--pink); border-color: var(--pink); }
+
+/* Modo DJ */
+.dj-main {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(10px, 1.8vw, 16px);
+  padding: clamp(10px, 2vw, 18px) clamp(12px, 2.4vw, 20px);
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.dj-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.dj-row:last-child { border-bottom: 0; }
+.dj-row-main { min-width: 0; display: flex; flex-direction: column; }
+.dj-row-name { font-weight: 700; font-size: 15px; }
+.dj-row-main small { color: var(--faint); font-size: 12px; }
+.dj-row-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.time-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.time-edit label { color: var(--dim); font-size: 13px; }
+.time-edit input[type="time"] {
+  background: var(--card2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 16px;
+}
+.dj-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#djImportText {
+  width: 100%;
+  margin-top: 8px;
+  background: var(--card2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  resize: vertical;
+}
+#djImportFile { color: var(--dim); font-size: 13px; margin-top: 4px; max-width: 100%; }
+#djList { margin-top: 8px; }
+#djResults { max-height: 320px; overflow-y: auto; }
+.dj-main .list li .ghost { margin-left: 8px; flex: none; }
+.miss { color: var(--pink); font-size: 12px; }
+
+/* Overlay de login (quando o APK exige usuario e senha) */
+.login-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(8, 5, 3, .88);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.login-card {
+  width: min(360px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.login-card label { color: var(--dim); font-size: 13px; }
+.login-card select,
+.login-card input {
+  background: var(--card2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 16px;
+  width: 100%;
+}
+.login-card .add { margin-top: 4px; }
+.err { color: var(--pink); font-size: 13px; margin: 0; }
+
+@media (max-width: 420px) {
+  .dj-row { align-items: flex-start; flex-direction: column; }
+  .dj-row-btns { width: 100%; }
+}
+
+/* Garante que o atributo hidden esconda mesmo em elementos com display:flex/block */
+[hidden] { display: none !important; }
+
+/* Now playing: acoes + volume (v0.8.0) */
+.now-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.mini {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--amber);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mini:hover { border-color: var(--amber); color: #ffc24d; }
+.mini:disabled { opacity: .5; cursor: default; }
+.volume-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.vol-ico { font-size: 16px; flex: none; }
+#volumeRange {
+  flex: 1;
+  min-width: 80px;
+  accent-color: var(--amber);
+  height: 24px;
+}
+@media (max-width: 380px) {
+  .now-actions { gap: 6px; }
+  .mini { padding: 8px 9px; font-size: 12px; }
 }

@@ -6,13 +6,14 @@
 
 **Your radio. Your home. Your playlist.**
 
-An Android APK (TV Box or tablet) that turns a device connected to a low-power
-FM transmitter into your own private radio station: the device is the
-*launcher*, keeps your MP3 library in folders, plays it by itself and serves a
-local web page where any phone on the same network queues songs by scanning a
-QR Code.
+A complete private radio station in a single Android APK (TV Box or tablet):
+launcher, playlist engine, local HTTP server, multilingual web client, DJ
+mode with scheduled playlists, spoken time announcements, volume normalizer,
+one-click developer mode and one-click static IP — designed for a device
+connected to a low-power FM transmitter.
 
 [![Android](https://img.shields.io/badge/Android-5.0%2B-3DDC84?logo=android&logoColor=white)](#requirements)
+[![Version](https://img.shields.io/badge/version-0.8.1-FFB020)](#download)
 [![APK size](https://img.shields.io/badge/APK-~0.6%20MB-FFB020)](#download)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Author](https://img.shields.io/badge/author-Paulo%20S.%20Durço-FFB020)](https://github.com/psdurco)
@@ -27,183 +28,219 @@ Some spaces are too large for smart speakers: a big house, a farm, a
 warehouse, an office, a workshop. You want **your** music playing everywhere,
 on **any** FM radio — the old stereo in the living room, the kitchen radio, the
 portable radio on the table, the car radio parked in the garage — without
-buying a single Bluetooth or Wi-Fi speaker, without pairing, without depending
-on the internet or on a streaming service.
+buying Bluetooth or Wi-Fi speakers, without pairing, without depending on the
+internet or on a streaming service.
 
-**LRF was created to be a private, 100% indoor broadcast in very large
-environments.** Plug an Android TV Box or tablet to a low-power FM transmitter
-(this project has been used at **108.0 MHz**), pick any radio nearby, and your
-playlist is on the air. Anyone in the house can add songs to the queue from
-their own phone, just by reading a QR Code on the screen.
+**LRF is a private, 100% indoor broadcast for large environments.** Plug an
+Android TV Box or tablet to a low-power FM transmitter (this project has been
+used at **108.0 MHz**), pick any radio nearby and your station is on the air.
+Anyone in the house can manage the queue, the schedule and the spoken time
+from their own phone by reading the QR Code on the TV screen.
 
 **Low power, indoors, legal:** LRF is meant for personal, non-commercial
 broadcast inside a private property at the lowest power that covers the
-intended area. Radio spectrum rules vary by country (Brazil, for example,
-regulates low-power FM service; other countries require a licence). **You are
-responsible for checking and following the legislation in force where you
-live.** LRF does not amplify, transmit or bypass any legal limit: the
-transmitter is a separate piece of hardware and its output is set by you. If
-local rules do not allow even very low-power indoor FM broadcasting without a
-licence, use the app as a local player and web playlist instead.
+intended area. Radio spectrum rules vary by country. **You are responsible for
+checking and following the legislation in force where you live.** LRF does not
+amplify, transmit or bypass any legal limit: the transmitter is a separate
+piece of hardware and its output is set by you. If local rules do not allow
+even very low-power indoor FM broadcasting without a licence, use LRF as a
+local player and web playlist instead.
 
 ## What LRF does
 
-1. On launch (or boot), the app asks for the required permissions and
-   **turns off Bluetooth** on the device — the box sits next to the FM
-   transmitter and nothing else should be pairing or cluttering the room.
-2. When online and connected to a network (Wi-Fi or Ethernet cable), the
-   screen shows a **QR Code** with the station address
-   (`http://<device-ip>:8090`).
-3. Reading the QR opens an **HTML5 + CSS3** page served by the APK itself on
-   any phone/tablet on the same network:
-   - shows what is playing and the playlist;
-   - lets you browse the library folders (each folder is a genre, an artist,
-     an album…) and **search** across every folder and subfolder;
-   - adds the chosen songs to the queue with one tap.
-4. The playlist plays **in order** and songs are **never removed** from it by
-   the web page; each song leaves the queue when it starts playing, making
-   room for the next one. A small **skip** button on the web page jumps to the
-   next song, or starts a random pick when the queue is empty.
-5. The next song is **opened and pre-loaded 10 seconds before** the current one
-   ends (two alternating players), so the transition is seamless (measured:
-   1–2 ms).
-6. **Empty queue?** LRF becomes a radio: 10 seconds before the current song
-   ends it picks a random MP3 from the library (never repeating the current
-   song), appends it to the playlist as `DJ LRFun` and pre-loads it like any
-   other queue item, so there is no gap between random picks either.
-7. **Optional time announcement**: the web page can be set to speak the local
-   time every 10/15/30/60 minutes. It plays over the music, never enters the
-   playlist, and follows the device language and time zone, with a friendly
-   greeting and a light tone variation through the day. It requires a speech
-   (TTS) engine on the device (e.g. eSpeak NG works offline); without one the
-   option is shown as unavailable.
-8. Only **`.MP3`** files. The file name is the title — *artist and song*. The
-   folder hierarchy is the library navigation.
-9. The library can live on **internal storage, an SD card or an external
-   SSD/USB drive**.
-10. **Follows the device language**: the app screen and the web page are
-   available in English and Portuguese (the app uses the Android system
-   language; the web page uses the browser language).
-11. **Cable-only option**: LRF works on Ethernet and can turn Wi-Fi off
-    (Android 9 and older) or ignore it completely, so the device stays on the
-    network cable alone. Android 10+ does not let regular apps toggle Wi-Fi —
-    there the screen marks "Wi-Fi on (manual)" and the setup script can
-    disable it over adb (`svc wifi disable`, see below). This option lives on
-    the app screen only — the web page has no network settings.
-12. **DJ name**: the web page has a **Name** field (saved in the phone's
-    browser and required before adding a song). The chosen name travels with
-    the song and is shown everywhere the title appears — TV screen, web page
-    and playlist — as `<song> - DJ <name>`. Songs picked at random by the
-    radio itself show `DJ LRFun`.
+1. **Launcher and boot service** — installs as an Android launcher (TV Box or
+   tablet), starts at boot, asks for the required permissions and **turns off
+   Bluetooth** so the device next to the transmitter stays clean.
+2. **QR Code on the TV** — when online, the screen shows the station address
+   (`http://<device-ip>:8090`) as a QR Code. When login is enabled, the QR
+   also carries the user and password so the phone opens the client already
+   authenticated.
+3. **Multilingual by design** — the APK follows the Android system language
+   and the HTML client follows the browser language (English and Portuguese
+   built in). Project documentation is kept in English.
+4. **MP3 library on any volume** — indexes `.mp3` files recursively on
+   internal storage, SD card and external SSD/USB; the folder hierarchy is the
+   library navigation (genres, artists, albums, `Musicas`, `Vinhetas`, effects
+   — any folder name works).
+5. **Web client served by the APK** — HTML5 + CSS3 + JavaScript, no external
+   libraries, fully offline. Card order: **Add music**, **Now playing**,
+   **Playlist**; plus the **DJ** tab when DJ mode is enabled.
+6. **Dj name and queue** — the visitor types a name (saved in the browser);
+   every queued song carries the DJ name (`<song> - DJ <name>`). Songs are
+   appended to the FIFO queue; the playlist has **no removal** (each song
+   leaves the queue when it starts). Random picks show `DJ LRFun`.
+7. **Gap-less playback** — two `MediaPlayer`s: the next MP3 is opened and
+   prepared **10 seconds** before the current one ends; on completion the
+   prepared player is promoted (measured player switch: 1–2 ms).
+8. **Random mode** — with an empty queue, 10 seconds before the end LRF picks
+   a random MP3 (never repeating the current one), appends it to the queue and
+   pre-loads it like any queued song. A **skip** (`>>`) button on the web
+   jumps to the next song or starts a random pick when the queue is empty.
+9. **Persistent playlists and playback resume** — DJ playlists are stored in
+   the app's private storage; the current song, its position and the queue are
+   checkpointed continuously. After an APK restart or a TV Box/Android reboot,
+   LRF resumes the last song and queue/list from where it stopped, without
+   duplicating scheduled items.
+10. **DJ mode (scheduled playlists)** — create, edit, delete, export and
+    import named playlists with daily start/end windows (overnight windows
+    supported). Inside the window the playlist enters the queue in order; when
+    no playlist is scheduled, the radio follows random mode. The playlist
+    editor lists the library **folders** (music, jingles, effects), supports
+    search, and a selected track becomes **disabled ("Added")** so it cannot
+    be repeated in the same playlist; removing it makes it selectable again.
+11. **Spoken time** — optional announcements every 1–120 minutes (presets
+    10/15/30/60 min). It speaks over the music (music ducked to 8%, voice
+    boosted), follows the device timezone and locale, uses a friendly greeting
+    with lively pitch/rate variation, and can play a greeting jingle (good
+    morning / afternoon / evening) configured on the TV before speaking only
+    the hours. Requires a local TTS engine on the device (eSpeak NG works
+    offline; setup below).
+12. **Uniform loudness** — `VolumeNormalizer` measures the RMS level of each
+    MP3/WAV and brings music, jingles and TTS voice to the same target
+    (-16 dBFS), using pre-gain and `LoudnessEnhancer` when a boost is needed.
+13. **Device volume from the phone** — a volume slider on the web client
+    (visible when DJ mode is enabled) controls the Android media volume of the
+    radio device through `AudioManager`; also exposed as `POST /api/volume`.
+14. **Optional login** — enabled in the APK Settings: fixed users `Local`,
+    `Radio` or `Fun` with a random 8-character letter+digit token. `/api/*`
+    requires HTTP Basic auth; the page itself stays public to show the login
+    overlay; the QR Code embeds the credentials (`?u=...&p=...`).
+15. **TV settings and tools** — a **Settings** button next to the QR Code
+    opens: Login, Spoken-time greeting jingles, DJ mode, **Android Conf**
+    (opens Android settings even when LRF is the launcher), **Developer mode**
+    (one click: Developer options, USB debugging and ADB over network on port
+    5555, persisted and re-applied at boot) and **Fix IP** (shows the current
+    IP and saves that current IPv4/prefix/gateway/DNS as a static IP for
+    Ethernet and Wi-Fi; falls back to DHCP when not possible).
+16. **Remote/mouse navigation** — focus ring on buttons and dialog controls,
+    D-pad arrows/OK and mouse/touch work on the TV screen.
+17. **Cable-only / Wi-Fi options** — works on Ethernet or Wi-Fi; a
+    "Cable only" checkbox ignores Wi-Fi (and turns it off where Android allows
+    it). On Android 10+ the Wi-Fi radio toggle is restricted by the platform;
+    the APK reports it and the setup script can disable Wi-Fi over adb.
 
 ## Screenshots
 
-| TV / device screen | Phone / tablet web page |
+| TV / device main screen | Web client (desktop) |
 |---|---|
 | ![Main screen](docs/screenshots/03-main-tv.png) | ![Web interface](docs/screenshots/04-web-desktop.png) |
 
-<table>
-<tr>
-<td><img src="docs/screenshots/01-permission.png" width="420" alt="Permission overlay"></td>
-<td><img src="docs/screenshots/02-permission-dialog.png" width="420" alt="Android permission dialog"></td>
-</tr>
-<tr>
-<td><img src="docs/screenshots/05-web-mobile.png" width="240" alt="Web interface on a phone"></td>
-<td>Flow: <b>permissions → on the air → QR Code → playlist and search on the phone</b></td>
-</tr>
-</table>
+| Settings (login, jingles, DJ mode) | Settings tools (developer mode, Fix IP) |
+|---|---|
+| ![Settings](docs/screenshots/06-settings.png) | ![Settings tools](docs/screenshots/07-settings-tools.png) |
+
+| DJ mode playlist editor (folders, Added disabled) | Web client (phone) |
+|---|---|
+| ![DJ mode](docs/screenshots/08-web-dj.png) | ![Mobile web](docs/screenshots/05-web-mobile.png) |
+
+| Permission overlay | Android permission dialog |
+|---|---|
+| ![Permission overlay](docs/screenshots/01-permission.png) | ![Permission dialog](docs/screenshots/02-permission-dialog.png) |
 
 ## How it works
 
 ```
-┌────────────────────────── LRF APK (pure Java, no AndroidX) ──────────────────────────────┐
-│                                                                                           │
-│  MainActivity (launcher)                    RadioService (foreground, START_STICKY)       │
-│   ├─ logo, status, "now playing"             ├─ PlaybackEngine                             │
-│   ├─ QR Code (ZXing) of the URL              │   ├─ current MediaPlayer                    │
-│   └─ permission flow                         │   ├─ next MediaPlayer (pre-load 10 s ahead) │
-│                                              │   └─ FIFO queue + random pick               │
-│  BootReceiver (BOOT_COMPLETED)               ├─ Library (MP3 index per folder)             │
-│   └─ starts the service + screen             ├─ HttpServer (raw ServerSocket, :8090)       │
-│                                              ├─ BluetoothOff (off at start)                │
-│                                              └─ NetUtil (LAN IP)                           │
-└──────────────────────────────────────────────┬────────────────────────────────────────────┘
-                                               │ HTTP (LAN, home use, no authentication)
+┌────────────────────────── LRF APK (pure Java, no AndroidX) ───────────────────────────────┐
+│                                                                                            │
+│  MainActivity (launcher + settings)          RadioService (foreground, START_STICKY)       │
+│   ├─ logo, status, now playing, queue         ├─ PlaybackEngine                             │
+│   ├─ QR Code (ZXing) with URL/credentials     │   ├─ current MediaPlayer                    │
+│   ├─ Settings dialog: login, jingles, DJ,     │   ├─ next MediaPlayer (pre-load 10 s ahead) │
+│   │  Android Conf, Developer mode, Fix IP     │   ├─ FIFO queue + random pick + snapshot    │
+│   └─ D-pad / mouse focus navigation           │   └─ VolumeNormalizer + ducking             │
+│                                               ├─ Library (MP3 index, browse/search)        │
+│  BootReceiver (BOOT_COMPLETED)                ├─ DjManager (scheduled playlists)           │
+│   └─ starts the service + screen              ├─ TimeAnnouncer (spokens slots + jingles)   │
+│                                               ├─ HttpServer (ServerSocket :8090 + auth)    │
+│  DevMode / NetworkFixer (root helpers)        ├─ BluetoothOff / WifiOff / NetUtil          │
+│   ├─ developer mode + ADB over network        └─ public_url.txt override (dev/testing)      │
+│   └─ static IP (Ethernet + Wi-Fi)                                                          │
+└──────────────────────────────────────────────┬─────────────────────────────────────────────┘
+                                               │ HTTP (LAN; optional Basic auth on /api/*)
                          phone/tablet ─────────┘
-                         GET /  → HTML5+CSS3+JS (assets)
-                         JSON API: /api/state, /api/browse, /api/search, POST /api/add, POST /api/rescan
+                         GET /  → HTML5+CSS3+JS client (assets, en/pt by browser language)
+                         JSON API: state, browse, search, add, skip, volume, time, DJ playlists
 ```
 
 ### Technical decisions
 
-- **Pure Java, no AndroidX**: ~0.6 MB APK, runs on old TV Boxes
-  (minSdk 21 / Android 5.0). Only dependency: `com.google.zxing:core`
-  (QR Code). Build: AGP 8.9.2 + Gradle 8.11.1, compileSdk 35, targetSdk 30.
-- **Gap-less playback**: `PlaybackEngine` keeps two `MediaPlayer`s; when 10 s or
-  less remain (`PRELOAD_MS = 10000`), the next file is opened with
+- **Pure Java, no AndroidX**: ~0.6 MB APK, runs on old TV Boxes (minSdk 21 /
+  Android 5.0). Only dependency: `com.google.zxing:core` (QR Code). Build:
+  AGP 8.9.2 + Gradle 8.11.1, JDK 17, compileSdk 35, targetSdk 30.
+- **Gap-less playback**: `PlaybackEngine` keeps two `MediaPlayer`s. With 10 s
+  or less remaining (`PRELOAD_MS = 10000`) the next file is opened with
   `prepare()`; on `onCompletion` the prepared player is promoted and the old
-  one released. If the queue is empty at that moment, a random track
-  (excluding the current one) is appended to the queue (`Entry.auto`, `DJ
-  LRFun`), so it is pre-loaded from the queue head and promoted on completion
-  exactly like a queued song — no gap between random picks. Diagnostic logs:
-  `sorteio adicionado a playlist`, `preload`, `troca (preload)` and
+  one released. If the queue is empty, a random track (excluding the current
+  one) is appended to the queue (`Entry.auto`, `DJ LRFun`) and pre-loaded from
+  the head exactly like a queued song. Diagnostic logs:
+  `sorteio adicionado a playlist`, `preload`, `troca (preload)`,
   `troca executada em N ms`.
-- **Immutable queue + skip**: `POST /api/add` is the only way to add songs;
-  there is no remove endpoint. The current song leaves the queue (FIFO) when
-  it starts; `POST /api/skip` (web `>>` button) skips the current song and
-  starts the queue head, or — if the queue is empty — picks a random track
-  (excluding the current), appends it to the queue (`DJ LRFun`) and starts it.
-  Each queue entry stores the DJ name (`PlaybackEngine.Entry`), so the chooser
-  travels with the song through pre-load and promotion; random picks use
-  `DJ LRFun`.
-- **Time announcement** (`TimeAnnouncer`): `TextToSpeech.synthesizeToFile`
-  (system engine, device locale/time zone) writes small WAV slots in private
-  storage (`files/time/`), regenerated after each announcement. The utterance
-  carries a greeting for the time of day and `pitch`/`rate` parameters that
-  vary gently by period and slot (all outside the APK — no bundled model). At
-  the slot boundary the voice plays with a slight boost and fades while the
-  music is ducked to 8% and restored afterwards. Config: `POST /api/time`
-  (`enabled`, `interval` 1–120 min), persisted in `SharedPreferences` and
-  reported in `/api/state` (`time` object, including `zone` and `locale`).
-- **Two library sources**:
-  - `allfiles` — with `MANAGE_EXTERNAL_STORAGE` (Android 11+ "all files
-    access"), walks `File` roots: internal storage (`/storage/emulated/0`) plus
-    external volumes (`/storage/XXXX-XXXX`, SSD/USB, `getExternalFilesDirs`).
-  - `mediastore` — with only `READ_EXTERNAL_STORAGE` (Android ≤ 12) or
-    `READ_MEDIA_AUDIO` (13+): queries the audio `MediaStore` and plays through
-    `content://`, which works under *scoped storage* and on **Android TV**,
-    where the "all files access" screen does not exist (the app detects it and
-    falls back to the media permission dialog).
-- **Real launcher**: `MainActivity` has `MAIN+HOME+DEFAULT` and
-  `MAIN+LAUNCHER+DEFAULT` filters; `BootReceiver` starts the service at boot
-  and brings the screen to front. On AOSP TV Boxes just pick LRF as home. On
-  Android TV / Google TV the stock launcher insists on staying; see
-  [Installing on a TV Box / tablet](#installing-on-a-tv-box--tablet).
-- **Languages**: `values/` (English) and `values-pt/` (Portuguese) resource
-  qualifiers follow the Android system language; `app.js` picks `pt`/`en`
-  from `navigator.language` for the web page.
-- **Network**: `NetUtil` prefers Ethernet over Wi-Fi when both are up; with
-  "cable only" enabled it ignores Wi-Fi interfaces (and tries to turn Wi-Fi
-  off on Android ≤ 9). `WifiOff` reports `blocked` on Android 10+ where
-  `WifiManager.setWifiEnabled()` is not allowed for apps.
-- **Bluetooth**: `BluetoothManager.adapter.disable()` at service start and a
-  receiver that turns it off again if it is re-enabled. Requests
-  `BLUETOOTH_CONNECT` on Android 12+. With no Bluetooth hardware the screen
-  shows "Sem BT".
-- **Security**: library ids (`rootId/relative/path.mp3`) are only resolved if
-  they exist in the scan index; `/api/add` rejects unknown ids and `..`.
-  Nothing is ever deleted. The LAN page has no password (home use, as
-  intended).
+- **Queue and skip**: `POST /api/add` is the only way to add songs from the
+  radio page; there is no remove endpoint. The current song leaves the queue
+  (FIFO) when it starts; `POST /api/skip` (web `>>` button) skips the current
+  song and starts the queue head, or — if the queue is empty — picks a random
+  track (excluding the current), appends it to the queue (`DJ LRFun`) and
+  starts it. Each queue entry stores the DJ name.
+- **Playback snapshot**: `playback_state.json` in the app's private files
+  directory stores the current track id, DJ, position (ms) and queue (id, DJ,
+  auto), checkpointed every 2 s and on start/pause/resume/queue changes. On
+  start the snapshot is restored after the library scan; the saved position is
+  applied with `seekTo` and the queue is restored in order. Missing files are
+  skipped gracefully.
+- **DJ manager**: playlists are stored in `dj_playlists.json` (private app
+  storage) with name, start/end (`HH:MM`), a per-window `fired` marker and
+  items. A 15 s ticker enqueues playlists inside their daily window; an active
+  playlist restored from the snapshot is detected and not enqueued twice.
+  Save/import deduplicate tracks by library id. Text export/import uses plain
+  `.txt` with `nome:`/`name:`, `inicio:`/`start:`, `fim:`/`end:` and one track
+  per line.
+- **Time announcer**: `TextToSpeech.synthesizeToFile` (system engine, device
+  locale/timezone) writes small WAV slots under `files/time/` and reuses them.
+  Greeting by period of day; pitch/rate vary gently by period and slot; in
+  Portuguese uses Brazilian 12-hour spoken style ("São 11 horas e 7 minutos").
+  Optional greeting jingle per period (morning 5–11, afternoon 12–17, evening
+  18–4) is played first, then the voice speaks only the hours. The voice plays
+  on its own `MediaPlayer` with fade-in/out, +10 dB `LoudnessEnhancer`, while
+  `PlaybackEngine.setDucked` drops the music to 8%. Graceful fallback when no
+  TTS engine/language exists (`ttsUnavailable` in `/api/state`).
+- **Volume normalizer**: `VolumeNormalizer` measures RMS dBFS (three 4 s
+  windows via `MediaExtractor`/`MediaCodec` for MP3, direct PCM read for WAV),
+  targets -16 dBFS and caches results by id+size. Attenuation goes into
+  `MediaPlayer` volume; boost uses `LoudnessEnhancer` (up to +12 dB). Applied
+  to current/prepared songs and to TTS/jingles.
+- **Two library sources**: `allfiles` (with `MANAGE_EXTERNAL_STORAGE`, walks
+  `File` roots internal + `/storage/*` volumes) and `mediastore` (with
+  `READ_EXTERNAL_STORAGE` / `READ_MEDIA_AUDIO`, queries audio `MediaStore` and
+  plays `content://` URIs). Android TV lacks the "all files access" screen, so
+  the app detects it and falls back to the media permission dialog.
+- **Security**: library ids (`rootId/relative/path.mp3`) are resolved only if
+  they exist in the scanned index; `..` and unknown ids are rejected; nothing
+  is deleted. Login is optional and only protects `/api/*` with Basic auth.
+- **Launcher and boot**: `MAIN + HOME + DEFAULT`, `MAIN + LAUNCHER + DEFAULT`
+  and `LEANBACK_LAUNCHER` filters; `BootReceiver` starts the service and the
+  activity at boot. On devices whose stock launcher insists on staying, see
+  the setup section below. On rooted boxes whose firmware resets HOME at every
+  boot, `RadioService` re-applies the LRF HOME role at start (via `su`).
+- **Developer mode / Fix IP helpers**: `DevMode` runs root shell commands or
+  falls back to `Settings.Global` with `WRITE_SECURE_SETTINGS`; `NetworkFixer`
+  collects current IPv4/prefix/gateway/DNS via `ConnectivityManager` and writes
+  `EthernetConfigStore`/`WifiConfigStore` formats under root, never touching
+  the network when it cannot write (DHCP stays in charge).
+- **Languages**: `values/` (English default) and `values-pt/` (Portuguese)
+  follow the Android system language; `app.js` picks `pt`/`en` from
+  `navigator.language` for the web client.
 
 ## Download
 
-Builds are published in the [Releases](../../releases) section.
+Ready-to-use APKs are committed in this repository:
 
-- The **production release APK is signed with the project's release key**
-  (the key and its password are not in the repository — see
-  [Signing](#signing)).
-- The emulator test build, when referenced in `docs/TESTING.md`, was signed
-  with a local debug key.
+- [`apk/LRF-v0.8.1-release.apk`](apk/LRF-v0.8.1-release.apk) — release build,
+  signed with the project release key.
+- [`apk/LRF-v0.8.1-debug.apk`](apk/LRF-v0.8.1-debug.apk) — debug build for
+  tests and sideload experiments.
+- [`apk/SHA256SUMS`](apk/SHA256SUMS) — checksums of both APKs.
+
+Older builds are available in the [Releases](../../releases) section.
 
 Build it yourself:
 
@@ -227,7 +264,8 @@ keyPassword=...
 ```
 
 Without this file the release build is unsigned. Keep the keystore and its
-password safe: Android only accepts an update signed with the same key.
+password safe: Android only accepts an update signed with the same key. The
+keystore and passwords are **not** committed.
 
 ## Installing on a TV Box / tablet
 
@@ -238,33 +276,44 @@ password safe: Android only accepts an update signed with the same key.
 | Files access (`MANAGE_EXTERNAL_STORAGE`) or media (`READ_EXTERNAL_STORAGE` / `READ_MEDIA_AUDIO`) | read the MP3 library (internal, SD, SSD) | "all files access" screen (Android 11+) or media permission dialog (Android TV / Android 13+) |
 | Bluetooth (`BLUETOOTH_CONNECT` on Android 12+) | turn Bluetooth off at start | system dialog |
 | Notifications (Android 13+) | foreground service notification | optional, asked together with Bluetooth |
-| Wi-Fi state (`CHANGE_WIFI_STATE`) | turn Wi-Fi off for cable-only mode | normal permission (granted at install) |
+| Wi-Fi state (`CHANGE_WIFI_STATE`) | cable-only mode / Wi-Fi status | normal permission at install |
 
-`RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`, `INTERNET` and
-`ACCESS_NETWORK_STATE` are normal permissions granted at install time.
+`RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`,
+`FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `INTERNET`, `ACCESS_NETWORK_STATE` and
+`WRITE_SECURE_SETTINGS` (used only by the Settings tools when granted) are
+declared in the manifest.
 
 ### 2. Music library
 
 ```
-<Storage>/                (or SD card / USB SSD)
-├── Eletronica/Thomas Schurger - SoundHelix Song 1.mp3
-├── Classico/Alexander Drasein - Les Millions d Arlequin Serenade.mp3
-└── Jazz/Sidney Bechet - I Got Rhythm.mp3
+<Storage>/                (internal, SD card or external SSD/USB — any name)
+├── Musicas/
+│   ├── Anos 80/a-ha - Take on Me.mp3
+│   ├── Anos 90/Cyndi Lauper - Time After Time.mp3
+│   └── MPB/Amor I Love You - Marisa Monte.mp3
+└── Vinhetas/
+    ├── Bom dia.mp3
+    ├── Boa tarde.mp3
+    ├── Boa noite.mp3
+    └── Neutras/Vinheta neutra 1.mp3
 ```
 
-- Folders are genres (or artists, or albums) — the same folders appear in the
-  web page.
-- The library is re-indexed automatically: every 60 s, when a volume is
-  mounted, or from the **↻ Atualizar** button in the web page
-  (`POST /api/rescan`).
+- Only **`.MP3`** files are indexed. File name = title/artist information
+  shown on the screen and web client.
+- Folders are genres, artists, albums, jingles or effects — the same folders
+  appear in the folder browser of the web client and of the DJ playlist editor.
+- Library is re-indexed automatically (every 60 s, on volume mount) or with
+  the **Refresh** button (`POST /api/rescan`).
+- Personal music/playlists are **not** part of the Git repository: `*.mp3`,
+  `playlist/` and `test-music/` are ignored.
 
-### 3. Making LRF the launcher (home) and starting it at boot
+### 3. Making LRF the launcher and starting at boot
 
 ```bash
 # installs, grants permissions, sets as home and (Android 12+) grants the HOME role
-tools/tvbox_setup.sh dist/LRF-v0.3.0-release.apk
+tools/tvbox_setup.sh apk/LRF-v0.8.1-release.apk
 # on Android 10+ add --wifi-off to also run `adb shell svc wifi disable`
-tools/tvbox_setup.sh dist/LRF-v0.6.0-release.apk --wifi-off
+tools/tvbox_setup.sh apk/LRF-v0.8.1-release.apk --wifi-off
 ```
 
 The script runs:
@@ -278,16 +327,26 @@ adb shell cmd role add-role-holder android.app.role.HOME br.com.psdurco.localrad
 ```
 
 **Android TV / Google TV:** the Google launcher keeps priority and stays as
-home even with the role granted. On these devices, disable the Google launcher
-(reversible) so LRF takes its place:
+home even with the role granted. On these devices, disable the stock launcher
+(reversible) so LRF takes its place, without uninstalling any app:
 
 ```bash
 adb shell pm disable-user --user 0 com.google.android.tvlauncher
 # to undo: adb shell pm enable com.google.android.tvlauncher
 ```
 
-With the Google launcher disabled (or on an AOSP TV Box choosing LRF as home),
-the LRF screen comes up by itself after boot and the HOME button returns to it.
+**Rooted TV boxes whose firmware resets HOME at every boot:** keep all stock
+APKs installed; LRF started at boot re-applies its HOME role from
+`RadioService` (via `su`). If the firmware has an autorun package setting
+(e.g. `persist.autorun.app`), pointing it to
+`br.com.psdurco.localradiofun` also makes the TV Box open LRF on boot instead
+of another app. The **Android Conf** button in LRF Settings guarantees access
+to Android settings even when LRF is the home screen.
+
+**Installing from an SD card without ADB:** `tools/tvbox_install_from_sd.sh`
+prepares a mounted SD card with the latest release APK, `Musicas/` and
+`Vinhetas/`, hiding an old library under `.lrf_legacy_playlist`; if ADB is
+reachable it installs and rescans automatically.
 
 ### 4. Testing on an emulator (NAT traversal)
 
@@ -306,64 +365,185 @@ adb shell am start -n br.com.psdurco.localradiofun/.MainActivity \
 
 If the host firewall (`ufw`) is enabled, allow the port:
 `sudo ufw allow 8089/tcp`. On a real device none of this is needed: the QR
-uses the device's own LAN address (e.g. `http://192.0.2.10:8090` — a
-documentation address, RFC 5737).
+uses the device's own LAN address (documentation examples use RFC 5737
+`192.0.2.x` addresses, never real/emulator IPs).
 
-## Web interface (phone/tablet)
+## Web client (phone/tablet)
 
-Card order on the page: **Add music** first, **Now playing** second and the
-**Playlist** last. Network settings (Wi-Fi off / cable only) are not on the
-page — they are configured on the app screen; the `/api/wifi` endpoint stays
-available for scripts.
+The client is served entirely by the APK. It detects the browser language
+(`pt`/`en`), stores the DJ name in `localStorage`, and shows a dark responsive
+layout tested from 320 px to 1920 px wide (single column below 880 px).
 
-- **Add music** (first card): **Name** field (required to add a song;
-  remembered in the browser via `localStorage`), folder browsing (with MP3
-  counts per folder and subfolder) and **search** by folder or song name.
-  `+ Adicionar` appends the song to the end of the queue with the DJ name
-  (`<song> - DJ <name>`); the queue is shown everywhere with the DJ name.
-- **Now playing**: title (with DJ name), folder/genre, progress bar, time and
-  a small skip button (icon served offline by the APK); below it, the optional
-  time announcement control (checkbox + interval 10/15/30/60 min).
-- **Playlist** (last card): no removal; shows the upcoming songs (🔒 "each song
-  leaves the queue as it starts").
-- **↻ Atualizar** re-indexes the library.
-- Fluid/responsive layout (CSS `clamp()`, single column below 880 px, tested
-  from 320 px to 1920 px wide), dark theme, no external libraries
-  (everything is served by the APK).
-- Footer with the author's name and links.
+- **Add music** (first card): Name field (required, remembered), folder
+  browsing with MP3 counts per folder, **search** by folder or song name, and
+  `+ Add` to append to the queue with the DJ name. The library shows every root
+  volume found by the APK.
+- **Now playing**: title with DJ, folder/genre, progress bar/time, skip `>>`
+  button, optional spoken-time control (checkbox + 10/15/30/60 min) and, when
+  DJ mode is enabled, the **device volume slider** (controls the TV Box media
+  volume).
+- **Playlist**: upcoming queue (no removal; each song leaves the queue when it
+  starts).
+- **DJ** tab (shown when DJ mode is enabled): scheduled playlists.
+- **Refresh** re-indexes the library. Footer has the author links.
 
-### HTTP API
+### DJ mode — how to use
+
+1. On the TV, open **Settings** and make sure **Enable DJ mode** is checked
+   (enabled by default). The **DJ mode** tab appears on the web client, and
+   the track search is extended to every library folder (music, jingles,
+   effects). With DJ mode off, search is restricted to `Musicas`/`Music` when
+   that folder exists.
+2. On the phone, open the **DJ mode** tab and tap **+ New playlist**. Give it a
+   name and a **Start/End** time (`HH:MM`; daily window, overnight supported).
+3. **Folders (music & jingles)**: browse from Library → Internal storage (or
+   SD/USB) → `Musicas` / `Vinhetas` → subfolders; the breadcrumb navigates
+   back. The track list also has **Search song**.
+4. Tap **+ Add** on a track. It is appended to **Playlist songs** and its
+   button changes to **Added** (disabled) in both the folder list and search
+   results — the same track cannot be selected twice. **Remove** takes it out
+   of the playlist and makes it selectable again.
+5. **Save playlist** stores it; if the current time is inside the window, the
+   playlist is queued immediately. **Queue now** on an existing playlist
+   enqueues it on demand. **Edit**, **Delete**, **Export** (plain text) and
+   **Import** (paste text or choose a `.txt` file) are available on the
+   playlist list.
+6. In the scheduled window the playlist enters the queue in order and plays
+   FIFO. When no playlist is scheduled (or outside every window), the station
+   returns to random mode automatically. Playlists persist in the app's
+   private storage; the active queue and track position are restored after an
+   APK restart or a TV Box reboot.
+
+Plain-text format for import/export:
+
+```
+nome: Friday Night Rock
+inicio: 18:00
+fim: 20:00
+a-ha - Take on Me.mp3
+Alphaville - Forever Young.mp3
+```
+
+(`name:`, `start:` and `end:` are also accepted; each following non-empty line
+is matched against the library by path, file name or title.)
+
+### Spoken time — how to use and TTS setup
+
+1. On the web client **Now playing** card, enable **Announce time** and pick an
+   interval (10/15/30/60 min); scripts can use
+   `POST /api/time {"enabled":true,"interval":10}` (1–120 min).
+2. On the TV, **Settings → Spoken time — greeting jingles**: optionally choose
+   an MP3 jingle for morning, afternoon and evening (e.g. from `Vinhetas`).
+   With a jingle set, the jingle plays first and the voice announces only the
+   hours; without a jingle, the voice speaks a greeting plus the hours
+   ("Good evening! The time is 6:07 PM!" / "Boa noite! São 6 horas e 7
+   minutos!").
+3. **TTS engine dependency**: Android needs a Text-to-Speech engine installed.
+   Many TV boxes ship without one (LRF shows "No speech engine on this
+   device" / `ttsUnavailable: true`). Install **eSpeak NG** (F-Droid package
+   `com.reecedunn.espeak`, 1.52.0, works offline on ARM/x86) and set it as the
+   default engine:
+   - On the TV: **Settings → Android Conf → Accessibility → Text-to-speech
+     output** → choose **eSpeak NG** as preferred engine; open the eSpeak NG
+     app once so it extracts its voice data. In eSpeak NG settings →
+     **Voice variant**, choose `Female` and one of the variants (Variant 3 =
+     `f3`, a higher, delicate female voice — recommended for a lively radio
+     hour announcement).
+   - Over adb: `adb shell settings put secure tts_default_synth
+     com.reecedunn.espeak` (and grant
+     `android.permission.WRITE_SECURE_SETTINGS` to LRF if you want the
+     Settings button to run without root).
+4. At the slot boundary LRF plays the voice over the ducked music (music 8%,
+   voice +10 dB via `LoudnessEnhancer`, normalized by `VolumeNormalizer`) and
+   generates the next slot in the background. `POST /api/state` reports the
+   `time` object: `enabled`, `interval`, `next`, `nextReady`, `last`,
+   `ttsReady`, `ttsUnavailable`, `zone`, `locale`, `dir`, `vinhetas`.
+
+### TV Settings — how to use
+
+Open **Settings** (button under the QR Code; reachable with mouse or D-pad:
+focus ring → OK/Enter). The dialog is scrollable and works with the remote:
+
+- **Login (user and password)** — enable login, pick/see the user (`Local`,
+  `Radio`, `Fun`), generate a new random 8-character password. The QR Code
+  updates with `?u=...&p=...`; the web client shows a login overlay when needed.
+- **Spoken time — greeting jingles** — choose one MP3 per period.
+- **DJ mode** — toggle the DJ tab and the extended folder search (default on).
+- **Android Conf** — opens the Android settings app (useful because LRF is the
+  launcher and hides the normal settings icon).
+- **Enable developer mode (USB + network ADB)** — one click enables Developer
+  options, USB debugging, stay-awake, `mtp,adb` USB and ADB over network on
+  port 5555; restarts `adbd`; shows a toast/status with the active network
+  (interface, SSID when readable and IP). The setting is remembered and
+  re-applied automatically when the service starts at boot. Requires root
+  (`su`) or `WRITE_SECURE_SETTINGS`; otherwise it shows a clear error toast.
+- **Fix IP** — displays **Current IP** right below the button (Ethernet/Wi-Fi
+  and IP). One click reads the current IPv4/prefix/gateway/DNS from
+  `ConnectivityManager` and saves them as persistent static configuration:
+  - Ethernet: `/data/misc/ethernet/ipconfig.txt` (IpConfigStore v3, keys `0`
+    and `eth0`);
+  - Wi-Fi: the `<IpConfiguration>` block of the connected network in
+    `WifiConfigStore.xml`.
+  When the device is already static it confirms the active static IPs; when
+  changing from DHCP it reports that a restart is needed to apply. If writing
+  is not possible (no root / no permission / no active IPv4), it leaves the
+  interface untouched and reports that DHCP is kept. Requires root in the
+  current implementation.
+
+### Remote control and mouse on the TV
+
+- Focusable buttons show a white focus ring (`button_amber.xml` /
+  `button_ghost.xml`); the Settings button starts focused and `onKeyDown`
+  recovers focus after touch/mouse mode.
+- D-pad arrows move between dialog controls (the `ScrollView` follows the
+  focused control), OK/Enter activates buttons/checkboxes/spinners; Back
+  closes the dialog. Mouse click/tap works everywhere.
+
+## HTTP API
+
+All routes are served by `HttpServer` (raw `ServerSocket`, port 8090 with
+fallback 8090–8099). When login is enabled, `/api/*` requires HTTP Basic auth
+(`401` + `WWW-Authenticate: Basic realm="LRF"`); static files (`/`, `/app.js`,
+`/app.css`, `/logo.png`, `/icons/...`) stay public so the login overlay can
+load.
 
 | Method | Route | Description |
 |---|---|---|
-| GET | `/` | HTML5+CSS3 page |
+| GET | `/` | HTML5 + CSS3 + JS client |
 | GET | `/app.css`, `/app.js`, `/logo.png` | static assets |
-| GET | `/icons/skip-next.svg` | offline icon for the skip button (`image/svg+xml`; 404 for unknown names) |
-| GET | `/api/state` | now playing, queue, library, network, Bluetooth, `time` object |
+| GET | `/icons/skip-next.svg` | offline skip icon (`image/svg+xml`; 404 otherwise) |
+| GET | `/api/state` | now playing, queue, library, net, wifi, auth, dj, volume, time |
 | GET | `/api/browse?path=` | folders and tracks of a path (`""` = roots) |
-| GET | `/api/search?q=` | folders and tracks matching the query (accent/case insensitive) |
-| POST | `/api/add` `{"id":"...","dj":"name"}` | append track to the end of the queue (`dj` is required, max 24 chars; error `dj_required` when missing) |
+| GET | `/api/search?q=` | folders and tracks matching query (accent/case insensitive) |
+| POST | `/api/add` `{"id":"...","dj":"name"}` | append track to the queue (`dj` required, ≤24 chars) |
 | POST | `/api/rescan` | re-index the library |
-| POST | `/api/wifi` `{"onlyCable":true}` | cable-only mode: ignores Wi-Fi (and tries to turn it off where allowed) |
-| POST | `/api/skip` | skip the current song (queue head, or random appended to the queue when empty) |
-| POST | `/api/time` `{"enabled":true,"interval":10}` | enable/disable the time announcement and set the interval (1–120 min) |
+| POST | `/api/wifi` `{"onlyCable":true}` | cable-only mode: ignore Wi-Fi (and disable where allowed) |
+| POST | `/api/skip` | skip current song (queue head or random appended) |
+| POST | `/api/time` `{"enabled":true,"interval":10}` | spoken-time switch and interval (1–120 min) |
+| POST | `/api/volume` `{"level":12}` | Android media volume (`0..max`) |
+| POST | `/api/playnow` `{"dj":"..."}` | play a random track immediately, then resume normal programming (`dj` optional) |
+| GET | `/api/dj/list` | list DJ playlists |
+| POST | `/api/dj/save` | create/update playlist (`name`, `start`, `end`, `items`) |
+| POST | `/api/dj/delete` `{"id":"..."}` | delete playlist |
+| POST | `/api/dj/import` `{"text":"..."}` | import plain-text playlist, resolve tracks and queue if in window |
+| POST | `/api/dj/export` `{"id":"..."}` | export playlist as plain text |
+| POST | `/api/dj/enqueue` `{"id":"..."}` | queue a playlist now |
 
-There is no remove route: songs are never deleted from the queue (only the
-current song can be skipped).
-`/api/state` also reports `net.interface`, `net.type` (`wifi`/`ethernet`) and a
-`wifi` object (`enabled`, `onlyCable`, `canToggle`), plus the `time` object
-(`enabled`, `interval`, `next`, `nextReady`, `last`, `ttsReady`,
-`ttsUnavailable`, `zone`, `locale`, `dir`); `current` and every `queue` item carry a `dj` field
-(`"LRFun"` for random picks).
+There is no remove route for the live queue: songs are never deleted from the
+queue (only the current song can be skipped). `/api/state` includes `net`
+(`interface`, `type`, `ip`, `url`), `wifi` (`enabled`, `onlyCable`,
+`canToggle`), `auth`, `dj` (`enabled`), `volume` (`level`, `max`), `time`
+(see above), `current` and `queue` entries with `id`, `title`, `folder`,
+`folderName`, `position`, `duration`, `dj`.
 
 Examples (documentation address, RFC 5737):
 
 ```bash
 curl http://192.0.2.10:8090/api/state
-curl "http://192.0.2.10:8090/api/browse?path=internal/Jazz"
-curl "http://192.0.2.10:8090/api/search?q=bechet"
+curl "http://192.0.2.10:8090/api/browse?path=internal/Musicas/Anos%2080"
+curl "http://192.0.2.10:8090/api/search?q=forever"
 curl -X POST -H 'Content-Type: application/json' \
-     -d '{"id":"internal/Jazz/Sidney Bechet - I Got Rhythm.mp3","dj":"psdurco"}' \
+     -d '{"id":"internal/Musicas/Anos 80/a-ha - Take on Me.mp3","dj":"psdurco"}' \
      http://192.0.2.10:8090/api/add
 ```
 
@@ -372,8 +552,9 @@ curl -X POST -H 'Content-Type: application/json' \
 Optional override for the QR URL (useful with emulators):
 `--es public_url http://...` on the activity writes
 `Android/data/br.com.psdurco.localradiofun/files/public_url.txt`; the
-`RadioService` then uses that value in the QR Code and `/api/state`. In normal
-use the file does not exist and the QR uses `http://<device-ip>:8090`.
+`RadioService` then uses that value in the QR Code, `/api/state` and the
+Settings IP line. In normal use the file does not exist and the QR uses
+`http://<device-ip>:8090`.
 
 ## Test library
 
@@ -383,8 +564,8 @@ use the file does not exist and the QR uses `http://<device-ip>:8090`.
 | Folder | Track | Source / licence |
 |---|---|---|
 | `Eletronica/` | Thomas Schurger - SoundHelix Song 1..3 | [SoundHelix](https://www.soundhelix.com/) — CC-BY 3.0 (Thomas Schürger) |
-| `Classico/` | Alexander Drasein - Les Millions d Arlequin Serenade; Murray Kellner Ensemble - The Roses Honeymoon | Internet Archive, 78 rpm (`edison-recordings` collection) |
-| `Jazz/` | Sidney Bechet - I Got Rhythm | Internet Archive, 78 rpm (`satyr78rpm` collection) |
+| `Classico/` | Alexander Drasein - Les Millions d Arlequin Serenade; Murray Kellner Ensemble - The Roses Honeymoon | Internet Archive, 78 rpm (`edison-recordings`) |
+| `Jazz/` | Sidney Bechet - I Got Rhythm | Internet Archive, 78 rpm (`satyr78rpm`) |
 
 ```bash
 tools/fetch_test_music.sh
@@ -393,31 +574,40 @@ adb push test-music/. /sdcard/     # creates /sdcard/Eletronica, /sdcard/Classic
 
 ## Testing evidence
 
-See [`docs/TESTING.md`](docs/TESTING.md) for the recorded tests on an Android
-TV 11 (API 30) emulator: permissions flow, MediaStore indexing, FIFO queue,
-pre-load timing (9.5–10 s), 1–2 ms player switch, random mode, skip button,
-time announcement over the music, HTTP API, web interface, launcher role and
-boot behaviour.
+See [`docs/TESTING.md`](docs/TESTING.md) for recorded tests on an Android TV
+11 (API 30) emulator and on a real rooted TV Box: permissions flow, MediaStore
+and all-files indexing, FIFO queue, 10 s pre-load timing, 1–2 ms player
+switch, random mode, skip, spoken time over ducked music, jingles, volume
+normalizer, web client / DJ playlists / folder browser with Added disabled,
+login auth, D-pad/mouse focus, Android Conf, developer mode, Fix IP
+(RFC 5737 examples), playlist/queue persistence and playback resume after a
+full reboot.
 
 ## Repository layout
 
 ```
+apk/                     committed release and debug APKs + SHA256SUMS
 app/src/main/java/br/com/psdurco/localradiofun/
-  MainActivity.java      launcher screen: QR, status, now playing, permissions
+  MainActivity.java      launcher screen: QR, status, settings dialog, D-pad focus
   RadioService.java      foreground service: orchestrates everything, API impl.
-  PlaybackEngine.java    two MediaPlayers, FIFO queue, 10 s pre-load, random pick, skip, duck
-  TimeAnnouncer.java     optional spoken time (TTS WAV files, duck + fades)
-  Library.java           MP3 index (allfiles | MediaStore), search, JSON
-  HttpServer.java        HTTP server (ServerSocket) + routing
+  PlaybackEngine.java    two MediaPlayers, FIFO queue, 10 s pre-load, random, skip, snapshot/resume, duck
+  TimeAnnouncer.java     spoken time: TTS WAV slots, jingles, greeting, duck + fades
+  DjManager.java         scheduled playlists, import/export, ticker, persistence
+  VolumeNormalizer.java  RMS measurement, pre-gain + LoudnessEnhancer
+  DevMode.java           one-click developer mode + HOME re-apply helpers
+  NetworkFixer.java      Fix IP: static Ethernet/Wi-Fi config with DHCP fallback
+  Library.java           MP3 index (allfiles | MediaStore), browse/search JSON
+  HttpServer.java        HTTP server (ServerSocket) + routing + Basic auth
   QrUtil.java            QR Code (ZXing)
-  NetUtil.java           LAN IP
+  NetUtil.java           LAN IP / interface selection
   BluetoothOff.java      turns Bluetooth off
+  WifiOff.java           cable-only / Wi-Fi off helpers
   BootReceiver.java      BOOT_COMPLETED
   Track.java             track model
 app/src/main/assets/web/ index.html, app.css, app.js, logo.png, icons/skip-next.svg
-app/src/main/res/        layout, styles, icons, TV banner
+app/src/main/res/        layouts, styles, strings (EN + PT), icons, TV banner
 docs/                    SVG/PNG logo, banner, screenshots, TESTING.md
-tools/                   fetch_test_music.sh, lan_bridge.py, tvbox_setup.sh
+tools/                   fetch_test_music.sh, lan_bridge.py, tvbox_setup.sh, tvbox_install_from_sd.sh
 ```
 
 `web/icons/skip-next.svg` is the Google Material Design icon `skip_next`
@@ -426,30 +616,42 @@ APK (`GET /icons/skip-next.svg`).
 
 ## Requirements
 
-- Android 5.0+ (API 21). Tested on Android TV 11 (API 30).
+- Android 5.0+ (API 21). Tested on Android TV 11 (API 30) emulator and a
+  rooted Android TV Box.
 - A modern browser on the visiting phone/tablet (HTML5 + CSS3 + fetch).
 - A local Wi-Fi/Ethernet network shared by the radio device and the phone
   scanning the QR Code.
 - Optional: a low-power FM transmitter connected to the device's audio output
   (LRF plays on the normal media stream).
+- Optional: eSpeak NG (or another local TTS engine) for spoken time.
+- Root (`su`) or `WRITE_SECURE_SETTINGS` for the one-click **Developer mode**
+  and **Fix IP** buttons (without it the app stays on DHCP and shows a warning).
 
 ## Limitations and notes
 
-- No authentication/password: the page is for the home network (by design).
-- The app never deletes or moves files; it only reads MP3s and queues them.
-- "Launcher" on Android TV requires disabling the Google launcher (above); on
-  AOSP TV Boxes or tablets the system asks/selects LRF as home.
-- SD/SSD detection uses `getExternalFilesDirs` + `/storage/*` and the
-  `MediaStore`; the volume shows up in the roots list of the web page.
-- No MP3 file is committed to the repository: the test library is
-  downloaded by script (`tools/fetch_test_music.sh`) and personal playlists
-  live in the ignored `playlist/` folder (`*.mp3` is in `.gitignore`).
-- The app follows the Android system language and the web page follows the
-  browser language (English and Portuguese built in).
+- MP3 only (`.mp3`); other formats are ignored by the library.
+- The app never deletes or moves files; it only reads the library and queues
+  songs. The live queue has no removal (only skip).
+- `Fix IP` saves static config for the current addresses; when switching from
+  DHCP a reboot is required to apply it. If the box has no root/permission,
+  it keeps DHCP. Reserve the chosen IPs on your router to avoid conflicts.
+- `Developer mode` needs root or `WRITE_SECURE_SETTINGS`; it restarts `adbd`
+  (network ADB drops for 2–3 s) and is re-applied at boot by LRF.
+- Spoken time needs a TTS engine on the device; the APK does not bundle voice
+  models. eSpeak NG is the recommended offline engine; voice quality depends
+  on the engine and its voice variant.
+- Launcher behaviour varies by firmware. On Android TV the stock Google
+  launcher may need to be disabled (reversible); on some rooted TV boxes the
+  firmware resets HOME at boot and LRF re-applies its role from the service.
+- Playlists and playback state live in the app's private storage; they survive
+  app restarts and device reboots. No MP3 file is committed to the repository:
+  `*.mp3`, `playlist/` and `test-music/` are gitignored.
+- The app follows the Android system language and the web client follows the
+  browser language (English and Portuguese built in; project docs in English).
 - On Android 10+ apps cannot turn Wi-Fi off (platform restriction): the
-  "Cable only" option then ignores Wi-Fi and the setup script disables the
-  radio over adb (`svc wifi disable`). On Android 9 and older the app turns
-  Wi-Fi off by itself (and again if it is re-enabled).
+  "Cable only" option ignores Wi-Fi and the setup script can disable the radio
+  over adb (`svc wifi disable`). On Android 9 and older the app turns Wi-Fi off
+  by itself (and again if it is re-enabled).
 
 ## Legal notice
 

@@ -414,17 +414,27 @@ public final class Library {
     }
 
     public JSONObject searchJson(String q) throws JSONException {
+        return searchJson(q, false);
+    }
+
+    /**
+     * Busca faixas/pastas. Com musicOnly=true a busca fica restrita a pasta
+     * Musicas/Music (quando ela existe na biblioteca; ex.: /sdcard/Musicas).
+     */
+    public JSONObject searchJson(String q, boolean musicOnly) throws JSONException {
         JSONObject out = new JSONObject();
         if (q == null) q = "";
         String nq = norm(q);
         JSONArray folders = new JSONArray();
         JSONArray files = new JSONArray();
+        boolean restrict = musicOnly && hasMusicFolder();
         if (!nq.isEmpty()) {
             List<String> fkeys = new ArrayList<>();
             for (String key : folderCounts.keySet()) {
                 int slash = key.indexOf('/');
                 if (slash < 0) continue;
                 String relPart = key.substring(slash + 1);
+                if (restrict && !isUnderMusicFolder(relPart)) continue;
                 String name = relPart.substring(relPart.lastIndexOf('/') + 1);
                 if (norm(name).contains(nq) || norm(relPart).contains(nq)) fkeys.add(key);
             }
@@ -442,6 +452,7 @@ public final class Library {
             }
             for (Track t : tracks) {
                 if (files.length() >= 150) break;
+                if (restrict && !isUnderMusicFolder(t.folder)) continue;
                 if (norm(t.title).contains(nq) || norm(t.folder).contains(nq)) {
                     files.put(trackJson(t));
                 }
@@ -451,6 +462,29 @@ public final class Library {
         out.put("folders", folders);
         out.put("tracks", files);
         return out;
+    }
+
+    /** Nome da pasta raiz de musicas em pt/en ("Musicas", "Músicas", "Music"). */
+    public static boolean isMusicFolderName(String s) {
+        String n = norm(s);
+        return n.equals("musicas") || n.equals("music");
+    }
+
+    private static String topSegment(String relFolder) {
+        if (relFolder == null || relFolder.isEmpty()) return "";
+        int i = relFolder.indexOf('/');
+        return i < 0 ? relFolder : relFolder.substring(0, i);
+    }
+
+    private static boolean isUnderMusicFolder(String relFolder) {
+        return isMusicFolderName(topSegment(relFolder));
+    }
+
+    private boolean hasMusicFolder() {
+        for (Track t : tracks) {
+            if (isUnderMusicFolder(t.folder)) return true;
+        }
+        return false;
     }
 
     public JSONObject trackJson(Track t) throws JSONException {

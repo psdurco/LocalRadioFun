@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.media.audiofx.LoudnessEnhancer;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -48,8 +49,12 @@ public final class TimeAnnouncer {
     private static final String PREF_ENABLED = "time_enabled";
     private static final String PREF_INTERVAL = "time_interval_min";
     private static final String PREF_AUDIO_REV = "time_audio_rev";
-    /** Revisao do audio da voz: mudancas de frase/parametros sobem esta revisao. */
-    private static final int AUDIO_REV = 4;
+    private static final String PREF_VIN_DIA = "time_vinheta_dia";
+    private static final String PREF_VIN_TARDE = "time_vinheta_tarde";
+    private static final String PREF_VIN_NOITE = "time_vinheta_noite";
+
+    /** v5: frases so com as horas (modo vinheta) e tons por periodo. */
+    private static final int AUDIO_REV = 5;
     /** Reforco de volume da voz (mB; 1000 mB = +10 dB). */
     private static final int VOICE_BOOST_MB = 1000;
     /** Chaves de entonacao do TextToSpeech (nao expostas no SDK). */
@@ -63,7 +68,9 @@ public final class TimeAnnouncer {
 
     private final Context ctx;
     private final PlaybackEngine engine;
+    private final Library library;
     private final SharedPreferences prefs;
+    private final VolumeNormalizer normalizer;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ExecutorService genExec = Executors.newSingleThreadExecutor();
     private final File dir;
@@ -72,6 +79,9 @@ public final class TimeAnnouncer {
     private volatile boolean enabled;
     private volatile int intervalMin;
     private volatile boolean released;
+    private volatile String vinDia = "";
+    private volatile String vinTarde = "";
+    private volatile String vinNoite = "";
 
     // TTS (inicializado sob demanda, no thread principal)
     private TextToSpeech tts;
@@ -97,13 +107,60 @@ public final class TimeAnnouncer {
         }
     };
 
-    public TimeAnnouncer(Context ctx, PlaybackEngine engine, SharedPreferences prefs) {
+    public TimeAnnouncer(Context ctx, PlaybackEngine engine, Library library, SharedPreferences prefs) {
         this.ctx = ctx.getApplicationContext();
         this.engine = engine;
+        this.library = library;
         this.prefs = prefs;
+        this.normalizer = new VolumeNormalizer(this.ctx);
         this.dir = new File(this.ctx.getFilesDir(), "time");
         // pasta privada (nao aparece na biblioteca nem no MediaStore)
         if (!dir.isDirectory()) dir.mkdirs();
+        loadVinhetas();
+    }
+
+    private void loadVinhetas() {
+        vinDia = prefs.getString(PREF_VIN_DIA, "");
+        vinTarde = prefs.getString(PREF_VIN_TARDE, "");
+        vinNoite = prefs.getString(PREF_VIN_NOITE, "");
+    }
+
+    /** Periodo da saudacao: dia (5-11), tarde (12-17) ou noite (18-4). */
+    static String periodFor(int hour24) {
+        if (hour24 >= 5 && hour24 < 12) return "dia";
+        if (hour24 >= 12 && hour24 < 18) return "tarde";
+        return "noite";
+    }
+
+    public synchronized void setVinheta(String period, String trackId) {
+        String id = trackId == null ? "" : trackId.trim();
+        if ("dia".equals(period)) {
+            vinDia = id;
+            prefs.edit().putString(PREF_VIN_DIA, id).apply();
+        } else if ("tarde".equals(period)) {
+            vinTarde = id;
+            prefs.edit().putString(PREF_VIN_TARDE, id).apply();
+        } else if ("noite".equals(period)) {
+            vinNoite = id;
+            prefs.edit().putString(PREF_VIN_NOITE, id).apply();
+        } else {
+            return;
+        }
+        Log.i(TAG, "hora: vinheta " + period + " = " + (id.isEmpty() ? "(nenhuma)" : id));
+    }
+
+    public String vinhetaId(String period) {
+        if ("dia".equals(period)) return vinDia;
+        if ("tarde".equals(period)) return vinTarde;
+        if ("noite".equals(period)) return vinNoite;
+        return "";
+    }
+
+    private Track resolveVinheta(int hour24) {
+        if (library == null) return null;
+        String id = vinhetaId(periodFor(hour24));
+        if (id == null || id.isEmpty()) return null;
+        return library.resolve(id);
     }
 
     // ------------------------------------------------------------------ ciclo
@@ -221,12 +278,14 @@ public final class TimeAnnouncer {
         int minute = c.get(Calendar.MINUTE);
         final String label = hhmm(hour, minute);
         final String lang = phraseLang(Locale.getDefault());
-        final File f = fileFor(hour, minute, lang);
+        final boolean timeOnly = resolveVinheta(hour) != null;
+        final File f = fileFor(hour, minute, lang, timeOnly);
         Log.i(TAG, "hora: slot " + label + " -> " + f.getName()
                 + (f.isFile() && f.length() > 44 ? " (arquivo pronto)" : " (gerando agora)")
+                + (timeOnly ? " [vinheta + fala das horas]" : " [fala com saudacao]")
                 + " [" + TimeZone.getDefault().getID() + ", " + Locale.getDefault().toLanguageTag() + "]");
         if (f.isFile() && f.length() > 44) {
-            play(f, slotMinuteIdx, label);
+            play(f, slotMinuteIdx, label, timeOnly);
             return;
         }
         requestGenerate(slotMinuteIdx, new Runnable() {
@@ -236,7 +295,7 @@ public final class TimeAnnouncer {
                 long nowSlot = Math.floorDiv(System.currentTimeMillis(), 60000L);
                 if (nowSlot != slotMinuteIdx) return;
                 if (f.isFile() && f.length() > 44) {
-                    play(f, slotMinuteIdx, label);
+                    play(f, slotMinuteIdx, label, timeOnly);
                 } else {
                     Log.w(TAG, "hora: sem audio para " + label + " (sintese indisponivel)");
                 }
@@ -251,8 +310,9 @@ public final class TimeAnnouncer {
         return ((fromSlot / interval) + 1) * interval;
     }
 
-    private File fileFor(int hour, int minute, String lang) {
-        return new File(dir, String.format(Locale.US, "%02d%02d_%s.wav", hour, minute, lang));
+    private File fileFor(int hour, int minute, String lang, boolean timeOnly) {
+        return new File(dir, String.format(Locale.US, "%02d%02d_%s%s.wav", hour, minute, lang,
+                timeOnly ? "_h" : ""));
     }
 
     private static String hhmm(int hour, int minute) {
@@ -276,6 +336,14 @@ public final class TimeAnnouncer {
      * (mais animada), variando por periodo do dia.
      */
     static String phraseFor(String lang, int hour24, int minute) {
+        return phraseFor(lang, hour24, minute, true);
+    }
+
+    /**
+     * Frase da hora no idioma pedido: hora local 12h com pontuacao, variando por
+     * periodo do dia. Com withGreeting=false (modo vinheta) fala so as horas.
+     */
+    static String phraseFor(String lang, int hour24, int minute, boolean withGreeting) {
         if ("pt".equals(lang)) {
             String greet = hour24 >= 5 && hour24 < 12 ? "Bom dia"
                     : hour24 >= 12 && hour24 < 18 ? "Boa tarde" : "Boa noite";
@@ -291,7 +359,8 @@ public final class TimeAnnouncer {
                 body = minute == 0 ? "São " + horas
                         : "São " + horas + " e " + (minute == 1 ? "um minuto" : minute + " minutos");
             }
-            return greet + "! " + body + "!";
+            if (withGreeting) return greet + "! " + body + "!";
+            return capitalize(body) + "!";
         }
         String greet = hour24 >= 5 && hour24 < 12 ? "Good morning"
                 : hour24 >= 12 && hour24 < 18 ? "Good afternoon" : "Good evening";
@@ -305,22 +374,38 @@ public final class TimeAnnouncer {
             String mm = minute < 10 ? "oh " + minute : String.valueOf(minute);
             body = "The time is " + h12 + " " + mm + " " + ap;
         }
-        return greet + "! " + body + "!";
+        if (withGreeting) return greet + "! " + body + "!";
+        return body + "!";
     }
 
-    /** Tom mais animado por periodo do dia (variacao suave por horario). */
+    private static String capitalize(String s) {
+        if (s == null || s.isEmpty()) return s;
+        return Character.toUpperCase(s.charAt(0)) + s.substring(1);
+    }
+
+    /**
+     * Tom da voz por periodo: madrugada e manha mais brandos; tarde e noite com
+     * vigor de locucao de radio (o volume alto vem do LoudnessEnhancer +10 dB).
+     */
     static Bundle voiceParams(int hour24, int minute) {
         float rate;
         float pitch;
-        if (hour24 >= 5 && hour24 < 12) {
+        if (hour24 < 5) {
+            // madrugada: bem mais brando
+            rate = 0.98f;
+            pitch = 1.00f;
+        } else if (hour24 < 12) {
+            // manha: brando, ainda claro
+            rate = 1.05f;
+            pitch = 1.08f;
+        } else if (hour24 < 18) {
+            // tarde: vigor
             rate = 1.12f;
-            pitch = 1.20f;
-        } else if (hour24 >= 12 && hour24 < 18) {
-            rate = 1.10f;
-            pitch = 1.12f;
+            pitch = 1.17f;
         } else {
-            rate = 1.02f;
-            pitch = 1.05f;
+            // noite: vigor
+            rate = 1.10f;
+            pitch = 1.15f;
         }
         int v = (hour24 * 7 + minute) % 3 - 1;
         rate += v * 0.02f;
@@ -363,7 +448,8 @@ public final class TimeAnnouncer {
         final int minute = c.get(Calendar.MINUTE);
         final Locale sys = Locale.getDefault();
         final String lang = phraseLang(sys);
-        final File f = fileFor(hour, minute, lang);
+        final boolean timeOnly = resolveVinheta(hour) != null;
+        final File f = fileFor(hour, minute, lang, timeOnly);
         if (f.isFile() && f.length() > 44) {
             if (onDone != null) handler.post(onDone);
             return;
@@ -379,7 +465,7 @@ public final class TimeAnnouncer {
             @Override
             public void run() {
                 try {
-                    synthesize(f, hour, minute, sys, lang);
+                    synthesize(f, hour, minute, sys, lang, timeOnly);
                 } finally {
                     synchronized (generating) {
                         generating.remove(name);
@@ -390,7 +476,7 @@ public final class TimeAnnouncer {
         });
     }
 
-    private boolean synthesize(File out, int hour, int minute, Locale sysLocale, String lang) {
+    private boolean synthesize(File out, int hour, int minute, Locale sysLocale, String lang, boolean timeOnly) {
         if (!ensureTtsReady()) {
             Log.w(TAG, "hora: TTS indisponivel (sem motor de voz neste aparelho)");
             return false;
@@ -402,7 +488,7 @@ public final class TimeAnnouncer {
             Log.w(TAG, "hora: TTS sem suporte/dados para " + ttsLocale(lang, sysLocale));
             return false;
         }
-        String text = phraseFor(lang, hour, minute);
+        String text = phraseFor(lang, hour, minute, !timeOnly);
         Bundle params = voiceParams(hour, minute);
         File tmp = new File(out.getParentFile(), out.getName() + ".tmp");
         if (tmp.exists()) tmp.delete();
@@ -505,68 +591,139 @@ public final class TimeAnnouncer {
 
     // ------------------------------------------------------------- reproducao
 
-    private void play(final File f, final long slotMinuteIdx, final String label) {
+    private void play(final File f, final long slotMinuteIdx, final String label, final boolean timeOnly) {
         handler.post(new Runnable() {
             @Override
             public void run() {
                 if (released || !enabled) return;
                 stopVoice();
-                try {
-                    final MediaPlayer mp = new MediaPlayer();
-                    mp.setAudioAttributes(new AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_MEDIA)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                            .build());
-                    mp.setDataSource(f.getAbsolutePath());
-                    mp.prepare();
-                    mp.setVolume(0f, 0f);
-                    voice = mp;
-                    try {
-                        enhancer = new LoudnessEnhancer(mp.getAudioSessionId());
-                        enhancer.setTargetGain(VOICE_BOOST_MB);
-                        enhancer.setEnabled(true);
-                    } catch (Throwable t) {
-                        enhancer = null;
-                        Log.w(TAG, "hora: LoudnessEnhancer indisponivel: " + t);
-                    }
-                    lastSpoken = label;
-                    lastSpokenSlot = slotMinuteIdx;
-                    engine.setDucked(true);
-                    int dur = mp.getDuration();
-                    mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
-                        @Override
-                        public void onCompletion(MediaPlayer m) {
-                            if (voice == m) voiceDone(slotMinuteIdx);
-                        }
-                    });
-                    mp.setOnErrorListener(new MediaPlayer.OnErrorListener() {
-                        @Override
-                        public boolean onError(MediaPlayer m, int what, int extra) {
-                            Log.w(TAG, "hora: erro ao tocar aviso (" + what + "," + extra + ")");
-                            if (voice == m) voiceDone(slotMinuteIdx);
-                            return true;
-                        }
-                    });
-                    mp.start();
-                    Log.i(TAG, "hora: anunciando " + label + " (" + f.getName() + ", "
-                            + dur + " ms) por cima da musica (voz +"
-                            + (VOICE_BOOST_MB / 100) + " dB, musica em " + Math.round(0.08f * 100) + "%)");
-                    fadeVoice(mp, 0f, 1f, FADE_IN_MS);
-                    final Runnable fadeOut = new Runnable() {
-                        @Override
-                        public void run() {
-                            if (voice == mp) fadeVoice(mp, 1f, 0f, FADE_OUT_MS);
-                        }
-                    };
-                    voiceFadeOut = fadeOut;
-                    handler.postDelayed(fadeOut, Math.max(0L, dur - FADE_OUT_MS));
-                } catch (Exception e) {
-                    Log.w(TAG, "hora: falha ao tocar " + f.getName(), e);
-                    stopVoice();
-                    engine.setDucked(false);
+                Calendar c = Calendar.getInstance();
+                c.setTimeInMillis(slotMinuteIdx * 60000L + 500L);
+                int hour = c.get(Calendar.HOUR_OF_DAY);
+                Track vin = timeOnly ? resolveVinheta(hour) : null;
+                lastSpoken = label;
+                lastSpokenSlot = slotMinuteIdx;
+                engine.setDucked(true);
+                if (vin != null) {
+                    Log.i(TAG, "hora: anunciando " + label + " - vinheta \"" + vin.title
+                            + "\" + fala das horas (" + f.getName() + ")");
+                    playPart(vin, f, slotMinuteIdx, label, false);
+                } else {
+                    Log.i(TAG, "hora: anunciando " + label + " (" + f.getName()
+                            + ") por cima da musica (voz +" + (VOICE_BOOST_MB / 100)
+                            + " dB, musica em " + Math.round(0.08f * 100) + "%)");
+                    playPart(null, f, slotMinuteIdx, label, true);
                 }
             }
         });
+    }
+
+    /**
+     * Toca uma parte do aviso: a vinheta (isVoice=false) ou a fala das horas
+     * (isVoice=true). Se ha vinheta, a fala entra em seguida automaticamente.
+     */
+    private void playPart(final Track vin, final File voiceFile, final long slotMinuteIdx,
+                          final String label, final boolean isVoice) {
+        if (released || !enabled) return;
+        try {
+            final MediaPlayer mp = new MediaPlayer();
+            mp.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(isVoice ? AudioAttributes.CONTENT_TYPE_SPEECH
+                            : AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build());
+            if (isVoice) {
+                mp.setDataSource(voiceFile.getAbsolutePath());
+            } else if (vin.uri != null) {
+                mp.setDataSource(ctx, Uri.parse(vin.uri));
+            } else {
+                mp.setDataSource(vin.absPath);
+            }
+            mp.prepare();
+            mp.setVolume(0f, 0f);
+            voice = mp;
+            // Normalizador de volume: vinheta e voz TTS no mesmo loudness das musicas.
+            float normGain = isVoice ? normalizer.gainForFile(voiceFile)
+                    : (vin != null ? normalizer.gainForTrack(vin) : 1.0f);
+            int boostMb = VolumeNormalizer.enhancerGainMb(normGain);
+            if (boostMb <= 0 && isVoice && normGain >= 0.999f) {
+                // medicao indisponivel: mantem o reforco antigo para a voz
+                boostMb = VOICE_BOOST_MB;
+            }
+            final float peakVol = boostMb > 0 ? 1.0f
+                    : Math.max(0.02f, Math.min(1.0f, normGain));
+            if (boostMb > 0) {
+                try {
+                    enhancer = new LoudnessEnhancer(mp.getAudioSessionId());
+                    enhancer.setTargetGain(boostMb);
+                    enhancer.setEnabled(true);
+                } catch (Throwable t) {
+                    enhancer = null;
+                    Log.w(TAG, "hora: LoudnessEnhancer indisponivel: " + t);
+                }
+            }
+            final int dur = mp.getDuration();
+            mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
+                @Override
+                public void onCompletion(MediaPlayer m) {
+                    if (voice != m) return;
+                    if (!isVoice) {
+                        cleanupPlayer();
+                        playPart(vin, voiceFile, slotMinuteIdx, label, true);
+                    } else {
+                        voiceDone(slotMinuteIdx);
+                    }
+                }
+            });
+            mp.setOnErrorListener(new MediaPlayer.OnErrorListener() {
+                @Override
+                public boolean onError(MediaPlayer m, int what, int extra) {
+                    Log.w(TAG, "hora: erro ao tocar " + (isVoice ? "aviso" : "vinheta")
+                            + " (" + what + "," + extra + ")");
+                    if (voice == m) {
+                        if (!isVoice) {
+                            cleanupPlayer();
+                            playPart(vin, voiceFile, slotMinuteIdx, label, true);
+                        } else {
+                            voiceDone(slotMinuteIdx);
+                        }
+                    }
+                    return true;
+                }
+            });
+            mp.start();
+            if (isVoice) {
+                Log.i(TAG, "hora: fala das horas " + label + " (" + voiceFile.getName() + ", "
+                        + dur + " ms) por cima da musica (normalizado: ganho "
+                        + String.format(Locale.US, "%.2f", normGain) + " = "
+                        + String.format(Locale.US, "%.1f", VolumeNormalizer.gainToDb(normGain))
+                        + " dB; enhancer " + boostMb + " mB; musica em "
+                        + Math.round(0.08f * 100) + "%)");
+            } else {
+                Log.i(TAG, "hora: vinheta \"" + vin.title + "\" (" + dur + " ms) normalizada: ganho "
+                        + String.format(Locale.US, "%.2f", normGain) + " = "
+                        + String.format(Locale.US, "%.1f", VolumeNormalizer.gainToDb(normGain))
+                        + " dB; enhancer " + boostMb + " mB");
+            }
+            fadeVoice(mp, 0f, peakVol, FADE_IN_MS);
+            final Runnable fadeOut = new Runnable() {
+                @Override
+                public void run() {
+                    if (voice == mp) fadeVoice(mp, peakVol, 0f, FADE_OUT_MS);
+                }
+            };
+            voiceFadeOut = fadeOut;
+            handler.postDelayed(fadeOut, Math.max(0L, dur - FADE_OUT_MS));
+        } catch (Exception e) {
+            Log.w(TAG, "hora: falha ao tocar " + (isVoice ? voiceFile.getName() : vin.title), e);
+            cleanupPlayer();
+            if (!isVoice) {
+                playPart(vin, voiceFile, slotMinuteIdx, label, true);
+            } else {
+                engine.setDucked(false);
+                requestGenerate(nextSlotIndex(slotMinuteIdx), null);
+            }
+        }
     }
 
     private void fadeVoice(final MediaPlayer mp, final float from, final float to, final int ms) {
@@ -600,7 +757,7 @@ public final class TimeAnnouncer {
         }
     }
 
-    private void voiceDone(long slotMinuteIdx) {
+    private void cleanupPlayer() {
         MediaPlayer mp = voice;
         voice = null;
         releaseEnhancer();
@@ -618,29 +775,17 @@ public final class TimeAnnouncer {
             } catch (Exception ignored) {
             }
         }
+    }
+
+    private void voiceDone(long slotMinuteIdx) {
+        cleanupPlayer();
         engine.setDucked(false);
         Log.i(TAG, "hora: aviso concluido; gerando o proximo (" + hhmmForSlot(nextSlotIndex(slotMinuteIdx)) + ")");
         requestGenerate(nextSlotIndex(slotMinuteIdx), null);
     }
 
     private void stopVoice() {
-        MediaPlayer mp = voice;
-        voice = null;
-        releaseEnhancer();
-        if (voiceFadeOut != null) {
-            handler.removeCallbacks(voiceFadeOut);
-            voiceFadeOut = null;
-        }
-        if (mp != null) {
-            try {
-                mp.stop();
-            } catch (Exception ignored) {
-            }
-            try {
-                mp.release();
-            } catch (Exception ignored) {
-            }
-        }
+        cleanupPlayer();
     }
 
     private static String hhmmForSlot(long slotMinuteIdx) {
@@ -663,13 +808,21 @@ public final class TimeAnnouncer {
             int nh = c.get(Calendar.HOUR_OF_DAY);
             int nm = c.get(Calendar.MINUTE);
             o.put("next", hhmm(nh, nm));
-            o.put("nextReady", fileFor(nh, nm, phraseLang(Locale.getDefault())).isFile());
+            o.put("nextReady", fileFor(nh, nm, phraseLang(Locale.getDefault()), resolveVinheta(nh) != null).isFile());
             o.put("last", lastSpoken);
             o.put("ttsReady", ttsReady);
             o.put("ttsUnavailable", ttsUnavailable);
             o.put("zone", TimeZone.getDefault().getID());
             o.put("locale", Locale.getDefault().toLanguageTag());
             o.put("dir", dir.getAbsolutePath());
+            Calendar now = Calendar.getInstance();
+            JSONObject v = new JSONObject();
+            v.put("dia", vinDia);
+            v.put("tarde", vinTarde);
+            v.put("noite", vinNoite);
+            v.put("active", resolveVinheta(now.get(Calendar.HOUR_OF_DAY)) != null);
+            v.put("period", periodFor(now.get(Calendar.HOUR_OF_DAY)));
+            o.put("vinhetas", v);
         } catch (JSONException ignored) {
         }
         return o;

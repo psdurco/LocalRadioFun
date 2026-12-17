@@ -27,6 +27,12 @@
   </div>
 </header>
 
+<nav class="tabs" id="tabs" aria-label="Seções" data-i18n-aria="tabs_aria">
+  <button id="tabRadio" class="tab active" type="button" data-i18n="tab_radio">Rádio</button>
+  <button id="tabDj" class="tab" type="button" data-i18n="tab_dj" hidden>Modo DJ</button>
+</nav>
+
+<section id="viewRadio">
 <main>
   <div class="col">
     <section class="card">
@@ -76,6 +82,13 @@
         </select>
         <span id="timeInfo" class="time-info"></span>
       </div>
+      <!-- Volume do aparelho android (controlado pelo DJ quando o modo DJ esta ativo) -->
+      <div class="volume-row" id="volumeRow" hidden>
+        <span class="vol-ico" aria-hidden="true">🔊</span>
+        <input id="volumeRange" type="range" min="0" max="15" step="1" value="8"
+               data-i18n-aria="volume_aria" aria-label="Volume do aparelho">
+        <span id="volumeVal" class="time-info">0%</span>
+      </div>
     </section>
 
     <section class="card">
@@ -86,6 +99,67 @@
     </section>
   </div>
 </main>
+</section>
+
+<!-- ============================ MODO DJ ============================ -->
+<section id="viewDj" hidden>
+  <main class="dj-main">
+    <section class="card">
+      <div class="label">
+        <span data-i18n="dj_playlists">Playlists do modo DJ</span>
+        <span id="djCount" class="count">0</span>
+      </div>
+      <p class="hint" data-i18n="dj_hint">Crie playlists com horário de início e fim. Quando chega a hora, as faixas entram na fila em ordem.</p>
+      <button id="djNew" class="add" type="button" data-i18n="dj_new">+ Nova playlist</button>
+      <div id="djList" class="browse-list"></div>
+    </section>
+
+    <section class="card" id="djEditor" hidden>
+      <div class="label" id="djEditorTitle" data-i18n="dj_editor_new">Nova playlist</div>
+      <div class="name-row">
+        <label for="djNamePl" data-i18n="dj_name">Nome</label>
+        <input id="djNamePl" type="text" maxlength="60" autocomplete="off"
+               placeholder="Ex.: Sexta Rock" data-i18n-placeholder="dj_name_ph">
+      </div>
+      <div class="time-edit">
+        <label for="djStart" data-i18n="dj_start">Início</label>
+        <input id="djStart" type="time" value="18:00">
+        <label for="djEnd" data-i18n="dj_end">Fim</label>
+        <input id="djEnd" type="time" value="20:00">
+      </div>
+      <div class="label"><span data-i18n="dj_browse_title">Pastas (músicas e vinhetas)</span></div>
+      <div id="djCrumbs" class="crumbs"></div>
+      <div id="djBrowse" class="browse-list"></div>
+      <div class="label"><span data-i18n="dj_search_title">Pesquisar faixa</span></div>
+      <div class="search-row">
+        <input id="djSearch" type="search" autocomplete="off"
+               placeholder="Pesquisar faixa para adicionar…" data-i18n-placeholder="dj_search_ph">
+      </div>
+      <div id="djResults" class="browse-list"></div>
+      <div class="label">
+        <span data-i18n="dj_items">Faixas da playlist</span>
+        <span id="djItemsCount" class="count">0</span>
+      </div>
+      <ol id="djItems" class="list"></ol>
+      <div class="dj-actions">
+        <button id="djSave" class="add" type="button" data-i18n="dj_save">Salvar playlist</button>
+        <button id="djCancel" class="ghost" type="button" data-i18n="dj_cancel">Cancelar</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="label" data-i18n="dj_import">Importar playlist (.txt)</div>
+      <p class="hint" data-i18n="dj_import_hint">Cole o texto ou escolha um arquivo. O app procura cada faixa na biblioteca e adiciona na fila se o horário for pertinente.</p>
+      <input type="file" id="djImportFile" accept=".txt,text/plain">
+      <textarea id="djImportText" rows="5"
+                data-i18n-placeholder="dj_import_ph"
+                placeholder="nome: Minha playlist&#10;inicio: 18:00&#10;fim: 20:00&#10;Artista - Música.mp3"></textarea>
+      <div class="dj-actions">
+        <button id="djImportBtn" class="add" type="button" data-i18n="dj_do_import">Importar</button>
+      </div>
+    </section>
+  </main>
+</section>
 
 <footer>
   <p><strong>LRF — Local Radio Fun</strong> <span data-i18n="footer_what">· servidor HTTP local de rádio para casa</span></p>
@@ -95,6 +169,22 @@
     <a href="https://linkedin.com/in/psdurco" target="_blank" rel="noopener">linkedin.com/in/psdurco</a>
   </p>
 </footer>
+
+<div id="loginOverlay" class="login-overlay" hidden>
+  <form id="loginForm" class="card login-card">
+    <div class="label" data-i18n="login_title">Entrar</div>
+    <p class="hint" data-i18n="login_hint">Esta rádio pede usuário e senha. Use os dados do QR Code (entra sem digitar) ou digite abaixo.</p>
+    <select id="loginUser" aria-label="Usuário" data-i18n-aria="login_user_aria">
+      <option>Local</option>
+      <option>Radio</option>
+      <option>Fun</option>
+    </select>
+    <input id="loginPass" type="password" maxlength="8" autocomplete="off"
+           placeholder="Senha" data-i18n-placeholder="login_pass_ph">
+    <button id="loginBtn" class="add" type="submit" data-i18n="login_enter">Entrar</button>
+    <p id="loginErr" class="err" hidden data-i18n="login_err">Usuário ou senha inválidos.</p>
+  </form>
+</div>
 
 <div id="toast" class="toast" hidden></div>
 <script src="/app.js"></script>

@@ -3,6 +3,114 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [SemVer](https://semver.org/).
 
+## [0.8.1] — 2026-12-17
+
+### Added
+- **Settings tools dialog** (scrollable, D-pad/mouse friendly):
+  - **Enable developer mode (USB + network ADB)**: one click turns on
+    Developer options, USB debugging, stay-awake, USB `mtp,adb` and ADB over
+    network on port 5555, restarts `adbd`, and shows the active network
+    (Ethernet/Wi-Fi and IP). The choice is stored and re-applied by the
+    service at boot; works with `su` or `WRITE_SECURE_SETTINGS`.
+  - **Fix IP**: shows **Current IP** (Ethernet/Wi-Fi, IP). Reads the current
+    IPv4/prefix/gateway/DNS and saves static configuration for Ethernet
+    (`/data/misc/ethernet/ipconfig.txt`, IpConfigStore v3) and for the
+    connected Wi-Fi network (`WifiConfigStore.xml` `IpConfiguration`). Reports
+    when a restart is required; if the device lacks root/permission/active
+    IPv4 it leaves the interface untouched and keeps DHCP.
+  - **Android Conf** button (opens Android settings even when LRF is HOME).
+- **D-pad/remote and mouse navigation**: focus ring drawables
+  (`button_amber.xml`, `button_ghost.xml`), initial focus on the Settings
+  button, focus recovery on key events and automatic scroll to the focused
+  control; `onWindowFocusChanged` restores focus.
+- **DJ playlist folder browser**: the create/edit playlist editor lists the
+  library roots and folders (breadcrumb + MP3 counts) for music and jingles,
+  keeping the text search. Tracks already in the playlist show a disabled
+  **Added** button in both the folder list and search results; removing the
+  track makes it selectable again. Server-side save/import now also
+  deduplicate items by library id.
+- **Playback snapshot and resume**: `PlaybackEngine` checkpoints the current
+  track id/DJ/position (ms) and queue to `files/playback_state.json` every 2 s
+  and on state changes. On app start after the library scan it restores the
+  queue, opens the saved track, seeks to the saved position and continues
+  where it stopped. `DjManager` detects an active restored playlist and does
+  not enqueue it twice.
+- **Launcher/boot hardening**: added `LEANBACK_LAUNCHER` category; on rooted
+  TV boxes whose firmware resets HOME on each boot, the service re-applies
+  the LRF HOME role (`set-home-activity` + HOME role) via `su`; the app can
+  also be set as the firmware autorun package without uninstalling or
+  disabling other APKs. `DevMode`/`NetworkFixer` helper classes added.
+- **Documentation**: README rewritten as an English guide (concept, features,
+  screenshots, how-tos for web client, DJ mode, spoken time/TTS setup,
+  settings, developer mode, Fix IP, API, build/signing); CHANGELOG and
+  TESTING updated; new screenshots for main screen, settings, settings tools
+  and DJ editor; committed `apk/LRF-v0.8.1-release.apk`,
+  `apk/LRF-v0.8.1-debug.apk` and `apk/SHA256SUMS` (playlists/MP3s remain
+  gitignored).
+
+### Changed
+- Current IP text shows a single clean IP per primary interface (no duplicated
+  address when Wi-Fi is the active network).
+- `TimeAnnouncer`/eSpeak deployment: documentation recommends eSpeak NG with
+  the female variant `f3` (higher, delicate voice) for lively hour
+  announcements.
+
+### Verified
+- Android TV 11 (API 30) emulator, en-US/pt-BR: DJ folder browser/Added
+  disabled and re-enabled after removal; Fix IP without root shows "Could not
+  fix the IP; keeping DHCP." and leaves the network working; playback snapshot
+  resumed the same track at the saved position after app restart and after a
+  full emulator reboot, with the queue restored once and the playlist
+  persisted; LRF opened as HOME and the service started on boot.
+- Rooted TV Box (Android 10/API 29, armv7): static Ethernet and Wi-Fi
+  configuration persisted across reboot; developer mode persisted and ADB
+  network returned at boot; eSpeak NG with variant f3 generated the spoken
+  hour with median fundamental frequency ~232 Hz (previous male voice
+  ~97–112 Hz); 228-track library playing with the final release APK.
+
+## [0.8.0] — 2026-12-16
+
+### Added
+- **Settings dialog on the launcher screen** (button under the QR Code):
+  - **Login (user and password)**: fixed users `Local`, `Radio`, `Fun` and a
+    random 8-character alphanumeric token (`SecureRandom`); QR Code includes
+    `?u=...&p=...` when enabled; `/api/*` requires HTTP Basic auth
+    (`401` + `WWW-Authenticate`), static HTML/CSS/JS stay public and the web
+    client shows a login overlay; password can be regenerated.
+  - **Spoken-time greeting jingles**: choose an MP3 jingle for morning,
+    afternoon and evening; with a jingle, the voice speaks only the hours;
+    without it, the voice speaks a greeting plus the hours. Periods: 5–11,
+    12–17, 18–4. Audio revision bumped to 5.
+  - **DJ mode toggle** (enabled by default): shows the **DJ** tab on the web
+    client and extends track search to all library folders (jingles, effects);
+    off: search restricted to `Musicas`/`Music` when present.
+- **DJ mode**: `DjManager` with named playlists scheduled by daily start/end
+  windows (`HH:MM`, overnight supported), items, per-window fired marker and
+  a 15 s ticker; web DJ tab to create/edit/delete/queue-now/export/import
+  playlists (plain text `.txt`); outside scheduled windows random mode takes
+  over; playlists persisted in app private storage (`dj_playlists.json`).
+- **Device volume control**: `AudioManager` media volume exposed as
+  `/api/state.volume`, `POST /api/volume {"level":n}` and a volume slider on
+  the web client (visible when DJ mode is enabled).
+- **"Play now" API**: `POST /api/playnow` plays a random track immediately and
+  returns to queue/random programming (the temporary web button was removed at
+  the user's request; the endpoint remains).
+- **Volume normalizer**: `VolumeNormalizer` measures RMS dBFS of MP3/WAV
+  (3 × 4 s windows), targets -16 dBFS and caches results by track id+size;
+  attenuation uses player gain, boost uses `LoudnessEnhancer` (up to +12 dB);
+  applied to music, prepared tracks, jingles and TTS voice.
+- **Full i18n parity**: English/Portuguese strings for the APK (all settings
+  labels and messages) and for the web client (tabs, DJ editor, login,
+  volume, time, etc.).
+
+### Verified
+- Emulator Android TV 11: login disabled → 200; enabled → 401 without
+  credentials / 200 with `Fun` user and token; QR credentials auto-login;
+  time with jingles generates `_h.wav` hours-only slots; DJ playlists enqueue
+  inside window and random resumes outside; volume slider changes device
+  media volume; normalizer measured different tracks and applied corrections;
+  language switched between en-US and pt-BR with matching UI.
+
 ## [0.7.2] — 2026-12-15
 
 ### Changed
