@@ -641,6 +641,7 @@ public class RadioService extends Service implements HttpServer.Api {
                 JSONObject item = library.trackJson(e.track);
                 item.put("dj", e.dj);
                 item.put("auto", e.auto);
+                item.put("plan", e.plan);
                 q.put(item);
             }
             o.put("queue", q);
@@ -759,11 +760,47 @@ public class RadioService extends Service implements HttpServer.Api {
     public String time(String body) {
         try {
             JSONObject req = new JSONObject(body == null || body.isEmpty() ? "{}" : body);
-            boolean en = req.optBoolean("enabled", timeAnnouncer.isEnabled());
-            int iv = req.optInt("interval", timeAnnouncer.intervalMin());
-            timeAnnouncer.setConfig(en, iv);
+            if (req.has("enabled") || req.has("interval")) {
+                boolean en = req.optBoolean("enabled", timeAnnouncer.isEnabled());
+                int iv = req.optInt("interval", timeAnnouncer.intervalMin());
+                timeAnnouncer.setConfig(en, iv);
+            }
+            JSONObject vs = req.optJSONObject("vinhetas");
+            if (vs != null) {
+                if (vs.has("dia")) timeAnnouncer.setVinheta("dia", vs.optString("dia", ""));
+                if (vs.has("tarde")) timeAnnouncer.setVinheta("tarde", vs.optString("tarde", ""));
+                if (vs.has("noite")) timeAnnouncer.setVinheta("noite", vs.optString("noite", ""));
+            }
+            if (req.has("jingleFolder")) {
+                String norm = library.normalizeFolder(req.optString("jingleFolder", ""));
+                if (norm == null) {
+                    return new JSONObject().put("ok", false).put("error", "bad_folder")
+                            .put("time", timeAnnouncer.statusJson()).toString();
+                }
+                timeAnnouncer.setJingleFolder(norm);
+            }
             return new JSONObject().put("ok", true)
                     .put("time", timeAnnouncer.statusJson()).toString();
+        } catch (JSONException e) {
+            return "{\"ok\":false}";
+        }
+    }
+
+    /** GET /api/jingles[?path=pasta] - MP3s da pasta de vinhetas (inclusive subpastas). */
+    @Override
+    public String jingles(String folder) {
+        try {
+            String raw = folder == null ? "" : folder.trim();
+            String f = raw.isEmpty()
+                    ? (timeAnnouncer == null ? "" : timeAnnouncer.jingleFolder())
+                    : library.normalizeFolder(raw);
+            if (f == null) {
+                return new JSONObject().put("ok", false).put("error", "bad_folder")
+                        .put("tracks", new JSONArray()).toString();
+            }
+            JSONObject j = library.jinglesJson(f);
+            j.put("ok", true);
+            return j.toString();
         } catch (JSONException e) {
             return "{\"ok\":false}";
         }

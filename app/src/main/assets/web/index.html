@@ -69,26 +69,6 @@
       <div class="progress"><div id="progressFill" class="progress-fill"></div></div>
       <div class="times"><span id="pos">0:00</span><span id="dur">0:00</span></div>
       <div id="mode" class="mode"></div>
-      <div class="time-row">
-        <label class="inline-check" for="timeOn">
-          <input id="timeOn" type="checkbox">
-          <span data-i18n="time_on">Avisar hora</span>
-        </label>
-        <select id="timeEvery" data-i18n-aria="time_every_aria" aria-label="Intervalo do aviso de hora">
-          <option value="10">10 min</option>
-          <option value="15">15 min</option>
-          <option value="30">30 min</option>
-          <option value="60">60 min</option>
-        </select>
-        <span id="timeInfo" class="time-info"></span>
-      </div>
-      <!-- Volume do aparelho android (controlado pelo DJ quando o modo DJ esta ativo) -->
-      <div class="volume-row" id="volumeRow" hidden>
-        <span class="vol-ico" aria-hidden="true">🔊</span>
-        <input id="volumeRange" type="range" min="0" max="15" step="1" value="8"
-               data-i18n-aria="volume_aria" aria-label="Volume do aparelho">
-        <span id="volumeVal" class="time-info">0%</span>
-      </div>
     </section>
 
     <section class="card">
@@ -109,9 +89,58 @@
         <span data-i18n="dj_playlists">Playlists do modo DJ</span>
         <span id="djCount" class="count">0</span>
       </div>
-      <p class="hint" data-i18n="dj_hint">Crie playlists com horário de início e fim. Quando chega a hora, as faixas entram na fila em ordem.</p>
+      <p class="hint" data-i18n="dj_hint">Crie playlists com nome e horário de início. Na hora marcada a playlist entra na fila e interrompe a programação; ela termina quando suas faixas acabam.</p>
       <button id="djNew" class="add" type="button" data-i18n="dj_new">+ Nova playlist</button>
       <div id="djList" class="browse-list"></div>
+    </section>
+
+    <section class="card" id="djAudio">
+      <div class="label" data-i18n="dj_audio_title">Voz, vinhetas e volume</div>
+      <div class="time-row">
+        <label class="inline-check" for="timeOn">
+          <input id="timeOn" type="checkbox">
+          <span data-i18n="time_on">Avisar hora</span>
+        </label>
+        <select id="timeEvery" data-i18n-aria="time_every_aria" aria-label="Intervalo do aviso de hora">
+          <option value="10">10 min</option>
+          <option value="15">15 min</option>
+          <option value="30">30 min</option>
+          <option value="60">60 min</option>
+        </select>
+        <span id="timeInfo" class="time-info"></span>
+      </div>
+      <!-- Volume do aparelho android -->
+      <div class="volume-row" id="volumeRow">
+        <span class="vol-ico" aria-hidden="true">🔊</span>
+        <input id="volumeRange" type="range" min="0" max="15" step="1" value="8"
+               data-i18n-aria="volume_aria" aria-label="Volume do aparelho">
+        <span id="volumeVal" class="time-info">0%</span>
+      </div>
+      <div class="name-row">
+        <label for="jingleFolder" data-i18n="jingle_folder">Pasta de vinhetas</label>
+        <div class="inline-field">
+          <input id="jingleFolder" type="text" list="jingleFolderList" maxlength="160"
+                 autocomplete="off" spellcheck="false" placeholder="Ex.: Vinhetas"
+                 data-i18n-placeholder="jingle_folder_ph">
+          <button id="jingleFolderSave" class="add" type="button" data-i18n="jingle_folder_save">Salvar</button>
+        </div>
+      </div>
+      <datalist id="jingleFolderList"></datalist>
+      <p class="hint" data-i18n="jingle_folder_hint">Pasta da biblioteca com as vinhetas (subpastas incluídas).</p>
+      <div class="jingle-grid">
+        <div class="jingle-field">
+          <label for="vinDia" data-i18n="vin_dia">Bom dia</label>
+          <select id="vinDia"></select>
+        </div>
+        <div class="jingle-field">
+          <label for="vinTarde" data-i18n="vin_tarde">Boa tarde</label>
+          <select id="vinTarde"></select>
+        </div>
+        <div class="jingle-field">
+          <label for="vinNoite" data-i18n="vin_noite">Boa noite</label>
+          <select id="vinNoite"></select>
+        </div>
+      </div>
     </section>
 
     <section class="card" id="djEditor" hidden>
@@ -124,8 +153,6 @@
       <div class="time-edit">
         <label for="djStart" data-i18n="dj_start">Início</label>
         <input id="djStart" type="time" value="18:00">
-        <label for="djEnd" data-i18n="dj_end">Fim</label>
-        <input id="djEnd" type="time" value="20:00">
       </div>
       <div class="label"><span data-i18n="dj_browse_title">Pastas (músicas e vinhetas)</span></div>
       <div id="djCrumbs" class="crumbs"></div>
@@ -153,7 +180,7 @@
       <input type="file" id="djImportFile" accept=".txt,text/plain">
       <textarea id="djImportText" rows="5"
                 data-i18n-placeholder="dj_import_ph"
-                placeholder="nome: Minha playlist&#10;inicio: 18:00&#10;fim: 20:00&#10;Artista - Música.mp3"></textarea>
+                placeholder="nome: Minha playlist&#10;inicio: 18:00&#10;Artista - Música.mp3"></textarea>
       <div class="dj-actions">
         <button id="djImportBtn" class="add" type="button" data-i18n="dj_do_import">Importar</button>
       </div>

@@ -418,6 +418,63 @@ public final class Library {
     }
 
     /**
+     * Normaliza um caminho de pasta digitado pelo usuario (ex.: "Vinhetas",
+     * "internal/Vinhetas", "/Musicas/vinhetas/") para o id de pasta da
+     * biblioteca ("internal/Vinhetas"), sem diferenciar maiusculas. Devolve ""
+     * para entrada vazia e null se a pasta nao existir na biblioteca.
+     */
+    public String normalizeFolder(String raw) {
+        if (raw == null) return null;
+        String s = raw.trim().replace('\\', '/');
+        while (s.startsWith("/")) s = s.substring(1);
+        while (s.endsWith("/")) s = s.substring(0, s.length() - 1);
+        if (s.isEmpty()) return "";
+        String low = s.toLowerCase(Locale.ROOT);
+        String exact = null;
+        String suffix = null;
+        String bare = null;
+        for (String key : folderCounts.keySet()) {
+            String lk = key.toLowerCase(Locale.ROOT);
+            if (lk.equals(low)) {
+                if (exact == null || key.startsWith("internal")) exact = key;
+            }
+            if (lk.endsWith("/" + low)) {
+                if (low.indexOf('/') >= 0) {
+                    if (suffix == null || key.startsWith("internal")) suffix = key;
+                } else {
+                    if (bare == null || (key.startsWith("internal") && !bare.startsWith("internal"))) {
+                        bare = key;
+                    }
+                }
+            }
+        }
+        if (exact != null) return exact;
+        if (low.indexOf('/') >= 0) return suffix;
+        return bare;
+    }
+
+    /** Faixas abaixo de uma pasta (inclusive subpastas), em ordem de titulo. */
+    public JSONObject jinglesJson(String folderId) throws JSONException {
+        JSONArray arr = new JSONArray();
+        if (folderId != null && !folderId.isEmpty()) {
+            String prefix = folderId + "/";
+            List<Track> list = new ArrayList<>();
+            for (Track t : tracks) {
+                if (t.rootId.equals(folderId) || t.id.startsWith(prefix)) list.add(t);
+            }
+            Collections.sort(list, new Comparator<Track>() {
+                @Override
+                public int compare(Track a, Track b) {
+                    return a.title.compareToIgnoreCase(b.title);
+                }
+            });
+            for (Track t : list) arr.put(trackJson(t));
+        }
+        return new JSONObject().put("folder", folderId == null ? "" : folderId)
+                .put("tracks", arr);
+    }
+
+    /**
      * Busca faixas/pastas. Com musicOnly=true a busca fica restrita a pasta
      * Musicas/Music (quando ela existe na biblioteca; ex.: /sdcard/Musicas).
      */

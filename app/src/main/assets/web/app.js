@@ -59,21 +59,20 @@
       tab_dj: 'Modo DJ',
       tabs_aria: 'Seções',
       login_user_aria: 'Usuário',
-      dj_import_ph: 'nome: Minha playlist\ninicio: 18:00\nfim: 20:00\nArtista - Música.mp3',
+      dj_import_ph: 'nome: Minha playlist\ninicio: 18:00\nArtista - Música.mp3',
       login_title: 'Entrar',
       login_hint: 'Esta rádio pede usuário e senha. Use os dados do QR Code (entra sem digitar) ou digite abaixo.',
       login_pass_ph: 'Senha',
       login_enter: 'Entrar',
       login_err: 'Usuário ou senha inválidos.',
       dj_playlists: 'Playlists do modo DJ',
-      dj_hint: 'Crie playlists com nome e horário de início e fim. Na janela, a playlist entra na fila; sem playlist no horário, a rádio segue no modo sorteio.',
+      dj_hint: 'Crie playlists com nome e horário de início. Na hora marcada a playlist é pontual: entra na fila, interrompe a programação em execução e termina quando suas faixas acabam.',
       dj_new: '+ Nova playlist',
       dj_editor_new: 'Nova playlist',
       dj_editor_edit: 'Editar playlist',
       dj_name: 'Nome',
       dj_name_ph: 'Ex.: Sexta Rock',
       dj_start: 'Início',
-      dj_end: 'Fim',
       dj_search_ph: 'Pesquisar faixa para adicionar…',
       dj_browse_title: 'Pastas (músicas e vinhetas)',
       dj_search_title: 'Pesquisar faixa',
@@ -98,7 +97,7 @@
       dj_saved: 'Playlist salva.',
       dj_saved_enq: 'Playlist salva e {n} faixa(s) adicionada(s) à fila.',
       dj_name_required: 'Dê um nome à playlist.',
-      dj_bad_time: 'Informe início e fim válidos (HH:MM).',
+      dj_bad_time: 'Informe um horário de início válido (HH:MM).',
       dj_err: 'Não deu para salvar a playlist.',
       dj_deleted: 'Playlist excluída.',
       dj_enq: '{n} faixa(s) adicionada(s) à fila.',
@@ -111,6 +110,19 @@
       dj_empty: 'Nenhuma playlist criada ainda.',
       dj_tracks_n: '{n} faixa(s)',
       volume_aria: 'Volume do aparelho',
+      dj_audio_title: 'Voz, vinhetas e volume',
+      jingle_folder: 'Pasta de vinhetas',
+      jingle_folder_ph: 'Ex.: Vinhetas',
+      jingle_folder_save: 'Salvar',
+      jingle_folder_hint: 'Pasta da biblioteca onde ficam as vinhetas de bom dia, boa tarde e boa noite (subpastas incluídas).',
+      jingle_folder_saved: 'Pasta de vinhetas salva.',
+      jingle_folder_bad: 'Pasta não encontrada na biblioteca.',
+      vin_dia: 'Bom dia',
+      vin_tarde: 'Boa tarde',
+      vin_noite: 'Boa noite',
+      vin_none: 'Nenhuma',
+      vin_saved: 'Vinheta salva.',
+      vin_save_err: 'Não deu para salvar a vinheta.',
     },
     en: {
       tagline: 'Your radio. Your home. Your playlist.',
@@ -167,21 +179,20 @@
       tab_dj: 'DJ mode',
       tabs_aria: 'Sections',
       login_user_aria: 'User',
-      dj_import_ph: 'nome: My playlist\ninicio: 18:00\nfim: 20:00\nArtist - Song.mp3',
+      dj_import_ph: 'nome: My playlist\ninicio: 18:00\nArtist - Song.mp3',
       login_title: 'Sign in',
       login_hint: 'This radio asks for a user and password. Use the QR Code data (signs in without typing) or type below.',
       login_pass_ph: 'Password',
       login_enter: 'Sign in',
       login_err: 'Invalid user or password.',
       dj_playlists: 'DJ mode playlists',
-      dj_hint: 'Create named playlists with a start and end time. In the window the playlist enters the queue; with no playlist at that time, the radio keeps on random mode.',
+      dj_hint: 'Create named playlists with a start time only. At the scheduled minute the playlist is punctual: it enters the queue, interrupts whatever is playing and ends when its songs finish.',
       dj_new: '+ New playlist',
       dj_editor_new: 'New playlist',
       dj_editor_edit: 'Edit playlist',
       dj_name: 'Name',
       dj_name_ph: 'e.g. Friday Rock',
       dj_start: 'Start',
-      dj_end: 'End',
       dj_search_ph: 'Search a song to add…',
       dj_browse_title: 'Folders (music & jingles)',
       dj_search_title: 'Search song',
@@ -206,7 +217,7 @@
       dj_saved: 'Playlist saved.',
       dj_saved_enq: 'Playlist saved and {n} song(s) queued.',
       dj_name_required: 'Give the playlist a name.',
-      dj_bad_time: 'Enter a valid start and end time (HH:MM).',
+      dj_bad_time: 'Enter a valid start time (HH:MM).',
       dj_err: 'Could not save the playlist.',
       dj_deleted: 'Playlist deleted.',
       dj_enq: '{n} song(s) queued.',
@@ -219,6 +230,19 @@
       dj_empty: 'No playlist created yet.',
       dj_tracks_n: '{n} song(s)',
       volume_aria: 'Device volume',
+      dj_audio_title: 'Voice, jingles and volume',
+      jingle_folder: 'Jingles folder',
+      jingle_folder_ph: 'e.g. Vinhetas',
+      jingle_folder_save: 'Save',
+      jingle_folder_hint: 'Library folder holding the good morning, good afternoon and good evening jingles (subfolders included).',
+      jingle_folder_saved: 'Jingles folder saved.',
+      jingle_folder_bad: 'Folder not found in the library.',
+      vin_dia: 'Good morning',
+      vin_tarde: 'Good afternoon',
+      vin_noite: 'Good evening',
+      vin_none: 'None',
+      vin_saved: 'Jingle saved.',
+      vin_save_err: 'Could not save the jingle.',
     }
   };
 
@@ -481,6 +505,14 @@
         tinfo.textContent = '';
       }
     }
+    // vinhetas (bom dia / boa tarde / boa noite) e pasta de vinhetas
+    var vv = tm.vinhetas || {};
+    var vopts = vv.options || [];
+    syncVinSelect('vinDia', vv.dia, vopts);
+    syncVinSelect('vinTarde', vv.tarde, vopts);
+    syncVinSelect('vinNoite', vv.noite, vopts);
+    var jf = $('jingleFolder');
+    if (jf && document.activeElement !== jf) jf.value = tm.jingleFolder || '';
     var skipBtn = $('skipBtn');
     if (skipBtn && !skipBtn.classList.contains('busy')) skipBtn.disabled = !cur;
 
@@ -516,6 +548,133 @@
       .then(function (r) { return r.json(); })
       .then(function (j) { if (j && j.ok) loadState(); })
       .catch(function () { });
+  }
+
+  // ------------------------------------------- aviso de hora / vinhetas (DJ)
+
+  function shortTrackName(id) {
+    var s = String(id || '');
+    var i = s.lastIndexOf('/');
+    if (i >= 0) s = s.substring(i + 1);
+    s = s.replace(/\.mp3$/i, '');
+    return s;
+  }
+
+  function syncVinSelect(id, cur, options) {
+    var sel = $(id);
+    if (!sel) return;
+    var want = cur || '';
+    var sig = want;
+    for (var i = 0; i < options.length; i++) sig += '|' + (options[i].id || '');
+    if (sel.getAttribute('data-sig') !== sig) {
+      var html = '<option value="">' + esc(t('vin_none')) + '</option>';
+      var found = false;
+      for (var k = 0; k < options.length; k++) {
+        var o = options[k];
+        if (!o || !o.id) continue;
+        if (o.id === want) found = true;
+        html += '<option value="' + esc(o.id) + '">'
+          + esc(o.title || shortTrackName(o.id)) + '</option>';
+      }
+      if (want && !found) {
+        html += '<option value="' + esc(want) + '">' + esc(shortTrackName(want)) + '</option>';
+      }
+      sel.innerHTML = html;
+      sel.setAttribute('data-sig', sig);
+    }
+    if (document.activeElement !== sel) sel.value = want;
+  }
+
+  function saveVinheta(period) {
+    var map = { dia: 'vinDia', tarde: 'vinTarde', noite: 'vinNoite' };
+    var sel = $(map[period]);
+    if (!sel) return;
+    var body = { vinhetas: {} };
+    body.vinhetas[period] = sel.value || '';
+    api('/api/time', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.ok) { toast(t('vin_saved')); loadState(); }
+        else toast(t('vin_save_err'));
+      })
+      .catch(function () { toast(t('no_conn')); });
+  }
+
+  function saveJingleFolder() {
+    var inp = $('jingleFolder');
+    if (!inp) return;
+    var val = (inp.value || '').trim();
+    api('/api/time', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jingleFolder: val })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.ok) {
+          toast(t('jingle_folder_saved'));
+          inp.blur();
+          loadState();
+          loadJingleFolders();
+        } else if (j && j.error === 'bad_folder') {
+          toast(t('jingle_folder_bad'));
+        } else {
+          toast(t('no_conn'));
+        }
+      })
+      .catch(function () { toast(t('no_conn')); });
+  }
+
+  /** Sugestoes de pastas (datalist) para o campo da pasta de vinhetas. */
+  var jingleFoldersLoaded = false;
+  function loadJingleFolders() {
+    if (jingleFoldersLoaded) return;
+    var dl = $('jingleFolderList');
+    if (!dl) return;
+    jingleFoldersLoaded = true;
+    var add = [];
+    api('/api/browse?path=', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var roots = (j && j.folders) || [];
+        var chain = [];
+        for (var i = 0; i < roots.length; i++) chain.push(roots[i].path);
+        return chain.reduce(function (p, rootPath) {
+          return p.then(function () {
+            return api('/api/browse?path=' + encodeURIComponent(rootPath), { cache: 'no-store' })
+              .then(function (r) { return r.json(); })
+              .then(function (sub) {
+                var fs = (sub && sub.folders) || [];
+                for (var k = 0; k < fs.length; k++) add.push(fs[k].path);
+                // um nivel a mais (ex.: Musicas/Vinhetas)
+                var inner = fs.slice(0, 40).map(function (f) {
+                  return api('/api/browse?path=' + encodeURIComponent(f.path), { cache: 'no-store' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (s2) {
+                      var f2 = (s2 && s2.folders) || [];
+                      for (var m = 0; m < f2.length; m++) add.push(f2[m].path);
+                    })
+                    .catch(function () { });
+                });
+                return Promise.all(inner);
+              })
+              .catch(function () { });
+          });
+        }, Promise.resolve());
+      })
+      .then(function () {
+        var uniq = [];
+        for (var i = 0; i < add.length; i++) if (uniq.indexOf(add[i]) < 0) uniq.push(add[i]);
+        uniq.sort();
+        var html = '';
+        for (var k = 0; k < uniq.length; k++) html += '<option value="' + esc(uniq[k]) + '"></option>';
+        dl.innerHTML = html;
+      })
+      .catch(function () { jingleFoldersLoaded = false; });
   }
 
   // ---------------------------------------------------------------- browse
@@ -826,7 +985,10 @@
     $('viewDj').hidden = !djTab;
     $('tabRadio').classList.toggle('active', !djTab);
     $('tabDj').classList.toggle('active', djTab);
-    if (djTab) loadDjList();
+    if (djTab) {
+      loadDjList();
+      loadJingleFolders();
+    }
   }
 
   function loadDjList() {
@@ -852,7 +1014,7 @@
       var p = djPlaylists[i];
       html += '<div class="dj-row">'
         + '<div class="dj-row-main"><span class="dj-row-name">' + esc(p.name) + '</span>'
-        + '<small>' + esc(p.start) + '–' + esc(p.end) + ' · ' + esc(t('dj_tracks_n', { n: p.count || 0 })) + '</small></div>'
+        + '<small>' + esc(p.start) + ' · ' + esc(t('dj_tracks_n', { n: p.count || 0 })) + '</small></div>'
         + '<div class="dj-row-btns">'
         + '<button class="ghost" type="button" data-djrun="' + esc(p.id) + '">' + esc(t('dj_run')) + '</button>'
         + '<button class="ghost" type="button" data-djedit="' + esc(p.id) + '">' + esc(t('dj_edit')) + '</button>'
@@ -885,7 +1047,6 @@
     $('djEditorTitle').textContent = pl ? t('dj_editor_edit') : t('dj_editor_new');
     $('djNamePl').value = pl ? pl.name : '';
     $('djStart').value = pl ? pl.start : '18:00';
-    $('djEnd').value = pl ? pl.end : '20:00';
     $('djSearch').value = '';
     djResultsData = [];
     $('djResults').innerHTML = '';
@@ -966,11 +1127,11 @@
   function saveDjPlaylist() {
     var name = $('djNamePl').value.trim();
     if (!name) { toast(t('dj_name_required')); return; }
-    var st = $('djStart').value, en = $('djEnd').value;
-    if (!st || !en) { toast(t('dj_bad_time')); return; }
+    var st = $('djStart').value;
+    if (!st) { toast(t('dj_bad_time')); return; }
     var payload = {
       id: djEditing ? djEditing.id : '',
-      name: name, start: st, end: en,
+      name: name, start: st,
       items: djItems.map(function (it) { return { id: it.id || '', ref: it.ref || '' }; })
     };
     api('/api/dj/save', {
@@ -1239,6 +1400,23 @@
   if (timeOn) timeOn.addEventListener('change', saveTimeConfig);
   var timeEvery = $('timeEvery');
   if (timeEvery) timeEvery.addEventListener('change', saveTimeConfig);
+  var vinDia = $('vinDia');
+  if (vinDia) vinDia.addEventListener('change', function () { saveVinheta('dia'); });
+  var vinTarde = $('vinTarde');
+  if (vinTarde) vinTarde.addEventListener('change', function () { saveVinheta('tarde'); });
+  var vinNoite = $('vinNoite');
+  if (vinNoite) vinNoite.addEventListener('change', function () { saveVinheta('noite'); });
+  var jfSave = $('jingleFolderSave');
+  if (jfSave) jfSave.addEventListener('click', saveJingleFolder);
+  var jfInput = $('jingleFolder');
+  if (jfInput) {
+    jfInput.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        saveJingleFolder();
+      }
+    });
+  }
 
   // ---- abas e eventos do modo DJ
   $('tabRadio').addEventListener('click', function () { switchTab('radio'); });

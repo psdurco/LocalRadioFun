@@ -13,7 +13,7 @@ one-click developer mode and one-click static IP — designed for a device
 connected to a low-power FM transmitter.
 
 [![Android](https://img.shields.io/badge/Android-5.0%2B-3DDC84?logo=android&logoColor=white)](#requirements)
-[![Version](https://img.shields.io/badge/version-0.9.0-FFB020)](#download)
+[![Version](https://img.shields.io/badge/version-0.9.1-FFB020)](#download)
 [![APK size](https://img.shields.io/badge/APK-~0.6%20MB-FFB020)](#download)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Author](https://img.shields.io/badge/author-Paulo%20S.%20Durço-FFB020)](https://github.com/psdurco)
@@ -88,25 +88,31 @@ local player and web playlist instead.
    LRF resumes the last song and queue/list from where it stopped, without
    duplicating scheduled items.
 10. **DJ mode (scheduled playlists)** — create, edit, delete, export and
-    import named playlists with daily start/end windows (overnight windows
-    supported). Inside the window the playlist enters the queue in order; when
-    no playlist is scheduled, the radio follows random mode. The playlist
-    editor lists the library **folders** (music, jingles, effects), supports
-    search, and a selected track becomes **disabled ("Added")** so it cannot
-    be repeated in the same playlist; removing it makes it selectable again.
+    import named playlists with a daily **start time only** (`HH:MM`): the
+    playlist is punctual (it fires at the scheduled minute, to the second),
+    interrupts whatever is playing (including another scheduled playlist) by
+    inserting its songs into the queue, and ends when its own songs finish.
+    When no playlist is scheduled, the radio follows random mode. The web DJ
+    tab also holds the device volume slider, the spoken-time controls, the
+    jingles folder setting and the morning/afternoon/evening jingle pickers.
+    The playlist editor lists the library **folders** (music, jingles,
+    effects), supports search, and a selected track becomes **disabled
+    ("Added")** so it cannot be repeated in the same playlist; removing it
+    makes it selectable again.
 11. **Spoken time** — optional announcements every 1–120 minutes (presets
-    10/15/30/60 min). It speaks over the music (music ducked to 8%, voice
-    boosted), follows the device timezone and locale, uses a friendly greeting
-    with lively pitch/rate variation, and can play a greeting jingle (good
-    morning / afternoon / evening) configured on the TV before speaking only
-    the hours. Requires a local TTS engine on the device (eSpeak NG works
-    offline; setup below).
+    10/15/30/60 min), configured in the web **DJ mode** tab (checkbox,
+    interval, jingles folder and one MP3 jingle for good morning / good
+    afternoon / good evening). It speaks over the music (music ducked to 8%,
+    voice boosted), follows the device timezone and locale, uses a friendly
+    greeting with lively pitch/rate variation, and with a jingle set plays the
+    jingle first and speaks only the hours. Requires a local TTS engine on the
+    device (eSpeak NG works offline; setup below).
 12. **Uniform loudness** — `VolumeNormalizer` measures the RMS level of each
     MP3/WAV and brings music, jingles and TTS voice to the same target
     (-16 dBFS), using pre-gain and `LoudnessEnhancer` when a boost is needed.
-13. **Device volume from the phone** — a volume slider on the web client
-    (visible when DJ mode is enabled) controls the Android media volume of the
-    radio device through `AudioManager`; also exposed as `POST /api/volume`.
+13. **Device volume from the phone** — a volume slider in the web **DJ mode**
+    tab controls the Android media volume of the radio device through
+    `AudioManager`; also exposed as `POST /api/volume`.
 14. **Optional login** — enabled in the APK Settings: fixed users `Local`,
     `Radio` or `Fun` with a random 8-character letter+digit token. `/api/*`
     requires HTTP Basic auth; the page itself stays public to show the login
@@ -198,12 +204,15 @@ local player and web playlist instead.
   applied with `seekTo` and the queue is restored in order. Missing files are
   skipped gracefully.
 - **DJ manager**: playlists are stored in `dj_playlists.json` (private app
-  storage) with name, start/end (`HH:MM`), a per-window `fired` marker and
-  items. A 15 s ticker enqueues playlists inside their daily window; an active
-  playlist restored from the snapshot is detected and not enqueued twice.
-  Save/import deduplicate tracks by library id. Text export/import uses plain
-  `.txt` with `nome:`/`name:`, `inicio:`/`start:`, `fim:`/`end:` and one track
-  per line.
+  storage) with name, start (`HH:MM`), a per-day `fired` marker and items.
+  Each start is scheduled at the exact millisecond (`Handler.postDelayed`);
+  a 15 s ticker is the fallback and detects playlists restored from the
+  snapshot. When a playlist fires it removes queued auto/planned items,
+  prepends its songs to the queue and advances immediately (interrupting the
+  current track, including another playlist); the playlist ends with its last
+  song. Import/export use plain text; save/import deduplicate by library id.
+  `.txt` with `nome:`/`name:`, `inicio:`/`start:` and one track per line
+  (legacy `fim:`/`end:` lines are ignored).
 - **Time announcer**: `TextToSpeech.synthesizeToFile` (system engine, device
   locale/timezone) writes small WAV slots under `files/time/` and reuses them.
   Greeting by period of day; pitch/rate vary gently by period and slot; in
@@ -244,9 +253,9 @@ local player and web playlist instead.
 
 Ready-to-use APKs are committed in this repository:
 
-- [`apk/LRF-v0.9.0-release.apk`](apk/LRF-v0.9.0-release.apk) — release build,
+- [`apk/LRF-v0.9.1-release.apk`](apk/LRF-v0.9.1-release.apk) — release build,
   signed with the project release key.
-- [`apk/LRF-v0.9.0-debug.apk`](apk/LRF-v0.9.0-debug.apk) — debug build for
+- [`apk/LRF-v0.9.1-debug.apk`](apk/LRF-v0.9.1-debug.apk) — debug build for
   tests and sideload experiments.
 - [`apk/SHA256SUMS`](apk/SHA256SUMS) — checksums of both APKs.
 
@@ -321,9 +330,9 @@ declared in the manifest.
 
 ```bash
 # installs, grants permissions, sets as home and (Android 12+) grants the HOME role
-tools/tvbox_setup.sh apk/LRF-v0.9.0-release.apk
+tools/tvbox_setup.sh apk/LRF-v0.9.1-release.apk
 # on Android 10+ add --wifi-off to also run `adb shell svc wifi disable`
-tools/tvbox_setup.sh apk/LRF-v0.9.0-release.apk --wifi-off
+tools/tvbox_setup.sh apk/LRF-v0.9.1-release.apk --wifi-off
 ```
 
 The script runs:
@@ -388,13 +397,15 @@ layout tested from 320 px to 1920 px wide (single column below 880 px).
   browsing with MP3 counts per folder, **search** by folder or song name, and
   `+ Add` to append to the queue with the DJ name. The library shows every root
   volume found by the APK.
-- **Now playing**: title with DJ, folder/genre, progress bar/time, skip `>>`
-  button, optional spoken-time control (checkbox + 10/15/30/60 min) and, when
-  DJ mode is enabled, the **device volume slider** (controls the TV Box media
-  volume).
+- **Now playing**: title with DJ, folder/genre, progress bar/time and the skip
+  `>>` button.
 - **Playlist**: upcoming queue (no removal; each song leaves the queue when it
   starts).
-- **DJ** tab (shown when DJ mode is enabled): scheduled playlists.
+- **DJ** tab (shown when DJ mode is enabled): scheduled playlists, the
+  **Voice, jingles and volume** card (spoken time checkbox + interval,
+  device volume slider, jingles folder field with save, and the good
+  morning / good afternoon / good evening jingle pickers), playlist editor and
+  import.
 - **Refresh** re-indexes the library. Footer has the author links.
 
 ### DJ mode — how to use
@@ -405,7 +416,10 @@ layout tested from 320 px to 1920 px wide (single column below 880 px).
    effects). With DJ mode off, search is restricted to `Musicas`/`Music` when
    that folder exists.
 2. On the phone, open the **DJ mode** tab and tap **+ New playlist**. Give it a
-   name and a **Start/End** time (`HH:MM`; daily window, overnight supported).
+   name and a **Start** time (`HH:MM`, daily). There is no end time: the
+   playlist ends when its own songs finish. At the scheduled minute the
+   playlist is punctual — it enters the queue, interrupts the program in
+   progress (even another scheduled playlist) and plays its songs in order.
 3. **Folders (music & jingles)**: browse from Library → Internal storage (or
    SD/USB) → `Musicas` / `Vinhetas` → subfolders; the breadcrumb navigates
    back. The track list also has **Search song**.
@@ -413,14 +427,13 @@ layout tested from 320 px to 1920 px wide (single column below 880 px).
    button changes to **Added** (disabled) in both the folder list and search
    results — the same track cannot be selected twice. **Remove** takes it out
    of the playlist and makes it selectable again.
-5. **Save playlist** stores it; if the current time is inside the window, the
+5. **Save playlist** stores it; if the current minute is the start time, the
    playlist is queued immediately. **Queue now** on an existing playlist
    enqueues it on demand. **Edit**, **Delete**, **Export** (plain text) and
    **Import** (paste text or choose a `.txt` file) are available on the
    playlist list.
-6. In the scheduled window the playlist enters the queue in order and plays
-   FIFO. When no playlist is scheduled (or outside every window), the station
-   returns to random mode automatically. Playlists persist in the app's
+6. When the playlist's songs finish, the station returns to random mode (or
+   to the next queued item) automatically. Playlists persist in the app's
    private storage; the active queue and track position are restored after an
    APK restart or a TV Box reboot.
 
@@ -429,25 +442,26 @@ Plain-text format for import/export:
 ```
 nome: Friday Night Rock
 inicio: 18:00
-fim: 20:00
 a-ha - Take on Me.mp3
 Alphaville - Forever Young.mp3
 ```
 
-(`name:`, `start:` and `end:` are also accepted; each following non-empty line
-is matched against the library by path, file name or title.)
+(`name:` and `start:` are also accepted; legacy `fim:`/`end:` lines are
+ignored — each following non-empty line is matched against the library by
+path, file name or title.)
 
 ### Spoken time — how to use and TTS setup
 
-1. On the web client **Now playing** card, enable **Announce time** and pick an
-   interval (10/15/30/60 min); scripts can use
+1. On the web client **DJ mode** tab → **Voice, jingles and volume**, enable
+   **Announce time** and pick an interval (10/15/30/60 min); scripts can use
    `POST /api/time {"enabled":true,"interval":10}` (1–120 min).
-2. On the TV, **Settings → Spoken time — greeting jingles**: optionally choose
-   an MP3 jingle for morning, afternoon and evening (e.g. from `Vinhetas`).
-   With a jingle set, the jingle plays first and the voice announces only the
-   hours; without a jingle, the voice speaks a greeting plus the hours
-   ("Good evening! The time is 6:07 PM!" / "Boa noite! São 6 horas e 7
-   minutos!").
+2. In the same card, set the **Jingles folder** (library folder, subfolders
+   included, e.g. `Vinhetas`) and choose one MP3 per period — **Good morning**,
+   **Good afternoon**, **Good evening**. With a jingle set, the jingle plays
+   first and the voice announces only the hours; without a jingle, the voice
+   speaks a greeting plus the hours ("Good evening! The time is 6:07 PM!" /
+   "Boa noite! São 6 horas e 7 minutos!"). The same options exist on the TV
+   under **Settings → Spoken time — greeting jingles**.
 3. **TTS engine dependency**: Android needs a Text-to-Speech engine installed.
    Many TV boxes ship without one (LRF shows "No speech engine on this
    device" / `ttsUnavailable: true`). Install **eSpeak NG** (F-Droid package

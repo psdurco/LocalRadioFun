@@ -14,6 +14,7 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Log;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -52,6 +53,8 @@ public final class TimeAnnouncer {
     private static final String PREF_VIN_DIA = "time_vinheta_dia";
     private static final String PREF_VIN_TARDE = "time_vinheta_tarde";
     private static final String PREF_VIN_NOITE = "time_vinheta_noite";
+    /** Pasta da biblioteca usada como fonte de vinhetas (id de pasta, ex. internal/Vinhetas). */
+    private static final String PREF_JINGLE_FOLDER = "time_jingle_folder";
 
     /** v5: frases so com as horas (modo vinheta) e tons por periodo. */
     private static final int AUDIO_REV = 5;
@@ -82,6 +85,7 @@ public final class TimeAnnouncer {
     private volatile String vinDia = "";
     private volatile String vinTarde = "";
     private volatile String vinNoite = "";
+    private volatile String jingleFolder = "";
 
     // TTS (inicializado sob demanda, no thread principal)
     private TextToSpeech tts;
@@ -123,6 +127,19 @@ public final class TimeAnnouncer {
         vinDia = prefs.getString(PREF_VIN_DIA, "");
         vinTarde = prefs.getString(PREF_VIN_TARDE, "");
         vinNoite = prefs.getString(PREF_VIN_NOITE, "");
+        jingleFolder = prefs.getString(PREF_JINGLE_FOLDER, "");
+    }
+
+    /** Pasta de vinhetas configurada (id de pasta da biblioteca; "" = nao definida). */
+    public String jingleFolder() {
+        return jingleFolder == null ? "" : jingleFolder;
+    }
+
+    public synchronized void setJingleFolder(String folderId) {
+        jingleFolder = folderId == null ? "" : folderId.trim();
+        prefs.edit().putString(PREF_JINGLE_FOLDER, jingleFolder).apply();
+        Log.i(TAG, "hora: pasta de vinhetas = "
+                + (jingleFolder.isEmpty() ? "(nenhuma)" : jingleFolder));
     }
 
     /** Periodo da saudacao: dia (5-11), tarde (12-17) ou noite (18-4). */
@@ -823,6 +840,27 @@ public final class TimeAnnouncer {
             v.put("active", resolveVinheta(now.get(Calendar.HOUR_OF_DAY)) != null);
             v.put("period", periodFor(now.get(Calendar.HOUR_OF_DAY)));
             o.put("vinhetas", v);
+            o.put("jingleFolder", jingleFolder());
+            JSONArray lib = new JSONArray();
+            String jf = jingleFolder();
+            if (library != null && !jf.isEmpty()) {
+                String prefix = jf + "/";
+                for (Track t : library.getTracks()) {
+                    if (t.rootId.equals(jf) || t.id.startsWith(prefix)) {
+                        lib.put(library.trackJson(t));
+                    }
+                }
+            }
+            // lista curta so com id/titulo/pasta das vinhetas da pasta configurada
+            JSONArray opts = new JSONArray();
+            for (int i = 0; i < lib.length(); i++) {
+                JSONObject t = lib.optJSONObject(i);
+                if (t == null) continue;
+                opts.put(new JSONObject().put("id", t.optString("id"))
+                        .put("title", t.optString("title"))
+                        .put("folder", t.optString("folder")));
+            }
+            v.put("options", opts);
         } catch (JSONException ignored) {
         }
         return o;

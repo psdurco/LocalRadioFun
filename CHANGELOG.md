@@ -3,6 +3,31 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [SemVer](https://semver.org/).
 
+## [0.9.1] — 2026-12-18
+
+### Changed
+- **Web client — DJ mode tab**:
+  - the **device volume slider** and the **spoken-time controls** (Announce
+    time checkbox, 10/15/30/60 min interval, next announcement) moved from the
+    Radio tab (Now playing card) to the DJ mode tab, inside the new
+    **Voice, jingles and volume** card;
+  - new **Jingles folder** field (free text with library-folder suggestions
+    from `/api/browse`, saved through `POST /api/time {"jingleFolder": ...}`,
+    normalized by the server);
+  - new jingle pickers for **Good morning / Good afternoon / Good evening**
+    (`vinhetas.dia/tarde/noite`), listed from the configured folder via
+    `/api/time` and saved per period;
+  - playlist editor has only the **Start** time (`HH:MM`); the end time field
+    was removed (a playlist ends when its songs finish). Playlist rows show
+    only the start time; import placeholder and hints updated.
+- **Scheduling confirmed/verified**: playlists are punctual (exact-millisecond
+  scheduled fire; 15 s ticker fallback), interrupt the current playback and
+  any other running playlist by inserting their songs into the queue front,
+  and return to random mode when their songs end. Import ignores legacy
+  `fim:`/`end:` lines; export writes only `inicio:`.
+- i18n pt-BR/en updated (key parity 118/118); bumped to versionCode 13 /
+  versionName 0.9.1; APK artifacts under `apk/`.
+
 ## [0.9.0] — 2026-12-18
 
 ### Changed

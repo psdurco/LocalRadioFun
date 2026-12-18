@@ -24,8 +24,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Modo DJ: playlists com horario (inicio/fim) que entram na fila quando a
- * janela comeca; import/export em texto puro; busca de faixas na biblioteca.
+ * Modo DJ: playlists com horario de INICIO (HH:MM, diario) que sao pontuais e
+ * interrompem a programacao em execucao quando chega a hora; a playlist
+ * termina quando suas faixas terminam. Import/export em texto puro; busca de
+ * faixas na biblioteca.
  */
 public final class DjManager {
     private static final String TAG = "LRF-DJ";
@@ -44,7 +46,6 @@ public final class DjManager {
         public String id = "";
         public String name = "";
         public String start = "";
-        public String end = "";
         public String fired = "";
         public final List<Item> items = new ArrayList<>();
     }
@@ -61,12 +62,27 @@ public final class DjManager {
             if (!running) return;
             try {
                 tick();
+                scheduleNext();
             } catch (Exception e) {
                 Log.w(TAG, "tick: " + e);
             }
             handler.postDelayed(this, TICK_MS);
         }
     };
+    /** Dispara exatamente no horario de inicio da proxima playlist (pontualidade). */
+    private final Runnable dueTask = new Runnable() {
+        @Override
+        public void run() {
+            if (!running) return;
+            try {
+                tick();
+            } catch (Exception e) {
+                Log.w(TAG, "due: " + e);
+            }
+            scheduleNext();
+        }
+    };
+    private long dueAt = 0L;
     private volatile boolean running;
     private volatile boolean enabled;
 
@@ -85,11 +101,13 @@ public final class DjManager {
     public void start() {
         running = true;
         handler.post(ticker);
+        scheduleNext();
     }
 
     public void release() {
         running = false;
         handler.removeCallbacks(ticker);
+        handler.removeCallbacks(dueTask);
         persist();
     }
 
@@ -109,8 +127,8 @@ public final class DjManager {
                 Playlist p = new Playlist();
                 p.id = o.optString("id", "");
                 p.name = o.optString("name", "");
-                p.start = o.optString("start", "00:00");
-                p.end = o.optString("end", "23:59");
+                p.start = normalizeTime(o.optString("start", "00:00")) == null ? "00:00"
+                        : normalizeTime(o.optString("start", "00:00"));
                 p.fired = o.optString("fired", "");
                 JSONArray its = o.optJSONArray("items");
                 if (its != null) {
@@ -141,7 +159,6 @@ public final class DjManager {
                 o.put("id", p.id);
                 o.put("name", p.name);
                 o.put("start", p.start);
-                o.put("end", p.end);
                 o.put("fired", p.fired);
                 JSONArray its = new JSONArray();
                 for (Item it : p.items) {
@@ -231,16 +248,14 @@ public final class DjManager {
                 return res;
             }
             String st = normalizeTime(req.optString("start", ""));
-            String en = normalizeTime(req.optString("end", ""));
-            if (st == null || en == null) {
+            if (st == null) {
                 res.put("ok", false);
                 res.put("error", "bad_time");
                 return res;
             }
-            boolean scheduleChanged = !st.equals(p.start) || !en.equals(p.end);
+            boolean scheduleChanged = !st.equals(p.start);
             p.name = name;
             p.start = st;
-            p.end = en;
             if (scheduleChanged) p.fired = "";
             p.items.clear();
             HashSet<String> seenIds = new HashSet<String>();
@@ -260,6 +275,7 @@ public final class DjManager {
             if (isNew) playlists.add(p);
             int enq = maybeFireNow(p);
             persist();
+            scheduleNext();
             res.put("ok", true);
             res.put("playlist", playlistJson(p));
             res.put("enqueued", enq);
@@ -287,6 +303,7 @@ public final class DjManager {
                 }
             }
             persist();
+            scheduleNext();
             res.put("ok", removed);
             if (!removed) res.put("error", "not_found");
         } catch (Exception e) {
@@ -311,8 +328,9 @@ public final class DjManager {
                 return res;
             }
             int added = enqueuePlaylist(p);
-            if (added > 0 && inWindow(p, nowMinutes())) p.fired = windowKey(p);
+            if (added > 0 && startNow(p)) p.fired = startKey(p);
             persist();
+            scheduleNext();
             res.put("ok", true);
             res.put("added", added);
         } catch (Exception e) {
@@ -329,10 +347,9 @@ public final class DjManager {
      * Importa playlist de texto puro:
      *   nome: Nome da playlist
      *   inicio: 18:00
-     *   fim: 20:00
      *   <um arquivo/faixa por linha, ex.: Artista - Musica.mp3>
-     * Resolve as faixas na biblioteca e, se o horario atual for pertinente,
-     * adiciona as encontradas na fila.
+     * Resolve as faixas na biblioteca e, se o horario de inicio for agora
+     * (mesmo minuto), dispara a playlist.
      */
     public synchronized JSONObject importText(String body) {
         JSONObject res = new JSONObject();
@@ -341,7 +358,6 @@ public final class DjManager {
             String text = req.optString("text", "");
             String name = "Playlist importada";
             String st = "00:00";
-            String en = "23:59";
             List<String> refs = new ArrayList<>();
             for (String raw : text.split("\\r?\\n")) {
                 String line = raw.trim();
@@ -354,8 +370,8 @@ public final class DjManager {
                     String t = normalizeTime(rest);
                     if (t != null) st = t;
                 } else if (rest != null && (low.startsWith("fim:") || low.startsWith("end:"))) {
-                    String t = normalizeTime(rest);
-                    if (t != null) en = t;
+                    // compatibilidade com arquivos antigos: o fim agora e o fim das faixas
+                    continue;
                 } else if (low.equals("faixas:") || low.equals("tracks:") || low.equals("faixas")) {
                     continue;
                 } else {
@@ -369,7 +385,6 @@ public final class DjManager {
             p.id = newId();
             p.name = name;
             p.start = st;
-            p.end = en;
             JSONArray missing = new JSONArray();
             HashSet<String> seenIds = new HashSet<String>();
             for (String ref : refs) {
@@ -388,6 +403,7 @@ public final class DjManager {
             playlists.add(p);
             int enq = maybeFireNow(p);
             persist();
+            scheduleNext();
             int found = p.items.size() - missing.length();
             res.put("ok", true);
             res.put("playlist", playlistJson(p));
@@ -420,7 +436,6 @@ public final class DjManager {
             sb.append("# LRF — Local Radio Fun — DJ playlist\n");
             sb.append("nome: ").append(p.name).append('\n');
             sb.append("inicio: ").append(p.start).append('\n');
-            sb.append("fim: ").append(p.end).append('\n');
             sb.append("# faixas (arquivo: Artista - Musica.mp3)\n");
             for (Item it : p.items) {
                 if (it.id != null && !it.id.isEmpty()) {
@@ -447,15 +462,20 @@ public final class DjManager {
 
     // ------------------------------------------------------------- agendamento
 
-    /** Verifica se alguma playlist deve entrar na fila agora. Chamado pelo ticker. */
+    /**
+     * Dispara as playlists cujo horario de inicio e o minuto atual. Chamado pelo
+     * ticker (15 s) e pelo agendador exato (dueTask, no segundo 0 do minuto).
+     * A playlist e pontual: ao disparar, interrompe o que estiver tocando
+     * (inclusive outra playlist agendada) e suas faixas assumem a fila; ela
+     * termina quando a ultima faixa termina.
+     */
     public synchronized void tick() {
         if (!enabled) return;
-        int now = nowMinutes();
         boolean changed = false;
         for (Playlist p : playlists) {
             if (p.items.isEmpty()) continue;
-            if (!inWindow(p, now)) continue;
-            String key = windowKey(p);
+            if (!startNow(p)) continue;
+            String key = startKey(p);
             if (key.equals(p.fired)) continue;
             if (isPlaylistActive(p)) {
                 // Playlist retomada do snapshot (pos-reboot/restart): evita duplicar itens.
@@ -464,32 +484,48 @@ public final class DjManager {
                 Log.i(TAG, "DJ: playlist \"" + p.name + "\" ja esta tocando/na fila; marcada [" + key + "]");
                 continue;
             }
-            int added = enqueuePlaylist(p);
+            int added = firePlaylist(p);
             if (added > 0) {
                 p.fired = key;
                 changed = true;
-                Log.i(TAG, "DJ: playlist \"" + p.name + "\" (" + p.start + "-" + p.end
-                        + ") adicionou " + added + " faixa(s) na fila [" + key + "]");
+                Log.i(TAG, "DJ: playlist \"" + p.name + "\" disparou pontualmente as " + p.start
+                        + " (" + added + " faixa(s)) [" + key + "]");
             }
         }
-        if (changed) persist();
+        if (changed) {
+            persist();
+            scheduleNext();
+        }
     }
 
     private int maybeFireNow(Playlist p) {
-        if (!inWindow(p, nowMinutes())) return 0;
-        String key = windowKey(p);
+        if (!startNow(p)) return 0;
+        String key = startKey(p);
         if (key.equals(p.fired)) return 0;
         if (isPlaylistActive(p)) {
             p.fired = key;
             return 0;
         }
-        int added = enqueuePlaylist(p);
+        int added = firePlaylist(p);
         if (added > 0) {
             p.fired = key;
-            Log.i(TAG, "DJ: playlist \"" + p.name + "\" adicionou " + added + " faixa(s) agora ["
-                    + key + "]");
+            Log.i(TAG, "DJ: playlist \"" + p.name + "\" disparou agora (" + added
+                    + " faixa(s)) [" + key + "]");
         }
         return added;
+    }
+
+    /** Toca a playlist agora: interrompe a programacao atual e enfileira as faixas. */
+    private int firePlaylist(Playlist p) {
+        String dj = cleanDj(p.name);
+        List<Track> tracks = new ArrayList<>();
+        for (Item it : p.items) {
+            if (it.id == null || it.id.isEmpty()) continue;
+            Track t = library.resolve(it.id);
+            if (t != null) tracks.add(t);
+        }
+        if (tracks.isEmpty()) return 0;
+        return engine.playScheduledNow(dj, tracks);
     }
 
     private boolean isPlaylistActive(Playlist p) {
@@ -498,7 +534,7 @@ public final class DjManager {
         if (dj.equals(engine.currentDj())) return true;
         List<PlaybackEngine.Entry> snap = engine.queueSnapshot();
         for (PlaybackEngine.Entry e : snap) {
-            if (!e.auto && e.dj != null && dj.equals(e.dj)) return true;
+            if (e.plan && e.dj != null && dj.equals(e.dj)) return true;
         }
         return false;
     }
@@ -516,26 +552,53 @@ public final class DjManager {
         return added;
     }
 
+    /** Agenda um disparo exato no proximo horario de inicio (pontualidade). */
+    private void scheduleNext() {
+        if (!running) return;
+        handler.removeCallbacks(dueTask);
+        long now = System.currentTimeMillis();
+        long best = Long.MAX_VALUE;
+        Playlist bestPl = null;
+        for (Playlist p : playlists) {
+            if (p.items.isEmpty()) continue;
+            long t = nextStartMillis(p.start, now);
+            if (t > 0 && t < best) {
+                best = t;
+                bestPl = p;
+            }
+        }
+        if (best == Long.MAX_VALUE) return;
+        long delay = Math.max(0L, best - now);
+        handler.postDelayed(dueTask, delay);
+        Log.i(TAG, "DJ: proxima playlist \"" + (bestPl == null ? "?" : bestPl.name)
+                + "\" as " + (bestPl == null ? "?" : bestPl.start) + " em " + delay + " ms");
+    }
+
+    private static long nextStartMillis(String hhmm, long now) {
+        int mins = parseMinutes(hhmm);
+        if (mins < 0) return -1L;
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(now);
+        c.set(Calendar.HOUR_OF_DAY, mins / 60);
+        c.set(Calendar.MINUTE, mins % 60);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        if (c.getTimeInMillis() <= now) c.add(Calendar.DAY_OF_YEAR, 1);
+        return c.getTimeInMillis();
+    }
+
+    private static boolean startNow(Playlist p) {
+        int st = parseMinutes(p.start);
+        return st >= 0 && nowMinutes() == st;
+    }
+
     private static int nowMinutes() {
         Calendar c = Calendar.getInstance();
         return c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
     }
 
-    private static boolean inWindow(Playlist p, int now) {
-        int st = parseMinutes(p.start);
-        int en = parseMinutes(p.end);
-        if (st < 0 || en < 0) return false;
-        if (st == en) return true; // janela de 24h
-        if (st < en) return now >= st && now < en;
-        return now >= st || now < en; // janela virando a meia-noite
-    }
-
-    private static String windowKey(Playlist p) {
+    private static String startKey(Playlist p) {
         Calendar c = Calendar.getInstance();
-        int now = nowMinutes();
-        int st = parseMinutes(p.start);
-        int en = parseMinutes(p.end);
-        if (st > en && now < en) c.add(Calendar.DAY_OF_YEAR, -1); // comecou ontem
         return String.format(Locale.US, "%04d%02d%02d", c.get(Calendar.YEAR),
                 c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH)) + "-" + p.start;
     }
@@ -668,7 +731,6 @@ public final class DjManager {
         o.put("id", p.id);
         o.put("name", p.name);
         o.put("start", p.start);
-        o.put("end", p.end);
         JSONArray arr = new JSONArray();
         int resolved = 0;
         for (Item it : p.items) {

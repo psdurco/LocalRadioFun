@@ -259,6 +259,50 @@ main {
 
 .time-info { color: var(--faint); font-size: 12px; }
 
+.inline-field {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.inline-field input { flex: 1; min-width: 0; }
+
+.jingle-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 10px;
+  margin-top: 12px;
+}
+
+.jingle-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+
+.jingle-field label {
+  font-size: 11px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--dim);
+  font-weight: 700;
+}
+
+.jingle-field select {
+  width: 100%;
+  min-width: 0;
+  background: #120d09;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 8px;
+  min-height: 40px;
+}
+
+.jingle-field select:focus { outline: none; border-color: var(--amber); }
+
+@media (max-width: 560px) {
+  .jingle-grid { grid-template-columns: 1fr; }
+}
+
 .now-title {
   font-size: clamp(19px, 4.4vw, 26px);
   font-weight: 800;

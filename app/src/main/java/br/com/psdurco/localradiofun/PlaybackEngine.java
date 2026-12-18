@@ -21,6 +21,7 @@ import java.io.InputStream;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 
@@ -76,15 +77,22 @@ public final class PlaybackEngine {
         public final String dj;
         /** true quando o item foi sorteado pelo proprio motor (fila vazia). */
         public final boolean auto;
+        /** true quando veio de uma playlist agendada do Modo DJ. */
+        public final boolean plan;
 
         public Entry(Track track, String dj) {
-            this(track, dj, false);
+            this(track, dj, false, false);
         }
 
         public Entry(Track track, String dj, boolean auto) {
+            this(track, dj, auto, false);
+        }
+
+        public Entry(Track track, String dj, boolean auto, boolean plan) {
             this.track = track;
             this.dj = dj == null ? "" : dj;
             this.auto = auto;
+            this.plan = plan;
         }
     }
 
@@ -240,6 +248,66 @@ public final class PlaybackEngine {
                 saveState();
             }
         });
+    }
+
+    /**
+     * Modo DJ: comeca uma playlist agendada AGORA (pontual). Interrompe o que
+     * estiver tocando, descarta da fila o que sobrou de outras playlists
+     * agendadas e de sorteios pendentes, coloca as faixas da playlist na frente
+     * da fila (preservando o que o usuarios adicionou) e sobe a primeira faixa.
+     * Devolve quantas faixas entraram.
+     */
+    public int playScheduledNow(String dj, List<Track> tracks) {
+        if (tracks == null || tracks.isEmpty()) return 0;
+        final String label = dj == null ? "DJ" : dj;
+        final List<Entry> entries = new ArrayList<>();
+        for (Track t : tracks) {
+            if (t != null) entries.add(new Entry(t, label, false, true));
+        }
+        if (entries.isEmpty()) return 0;
+        Runnable r = new Runnable() {
+            @Override
+            public void run() {
+                if (released) return;
+                if (!started) start();
+                boolean interrupt = currentTrack == null || !label.equals(currentDj);
+                synchronized (queue) {
+                    Iterator<Entry> it = queue.iterator();
+                    while (it.hasNext()) {
+                        Entry e = it.next();
+                        if (e.auto || e.plan) it.remove();
+                    }
+                    for (int i = entries.size() - 1; i >= 0; i--) queue.addFirst(entries.get(i));
+                }
+                Entry head;
+                synchronized (queue) {
+                    head = queue.peekFirst();
+                }
+                // Proximo preparado de outra programacao: descarta (o certo sera
+                // preparado pelo ticker ou promovido no advance()).
+                if (next != null && (head == null || nextTrack == null
+                        || !head.track.id.equals(nextTrack.id))) {
+                    dropNext();
+                }
+                if (interrupt) {
+                    Log.i(TAG, "DJ: playlist \"" + label + "\" pontual agora — interrompendo "
+                            + (currentTrack == null ? "(nada tocando)"
+                            : currentTrack.id + " [DJ " + currentDj + "]")
+                            + " e enfileirando " + entries.size() + " faixa(s)");
+                    advance();
+                } else {
+                    Log.i(TAG, "DJ: playlist \"" + label + "\" ja esta tocando; +"
+                            + entries.size() + " faixa(s) na frente da fila");
+                }
+                saveState();
+            }
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            r.run();
+        } else {
+            handler.post(r);
+        }
+        return entries.size();
     }
 
     public void pause() {
@@ -910,6 +978,7 @@ public final class PlaybackEngine {
                 o.put("id", e.track.id);
                 o.put("dj", e.dj == null ? "" : e.dj);
                 o.put("auto", e.auto);
+                o.put("plan", e.plan);
                 qa.put(o);
             }
             root.put("queue", qa);
@@ -969,7 +1038,8 @@ public final class PlaybackEngine {
                     if (o == null) continue;
                     Track t = findTrack(o.optString("id", ""));
                     if (t == null) continue;
-                    restoredQ.add(new Entry(t, o.optString("dj", ""), o.optBoolean("auto", false)));
+                    restoredQ.add(new Entry(t, o.optString("dj", ""), o.optBoolean("auto", false),
+                            o.optBoolean("plan", false)));
                 }
             }
             Track ct = null;

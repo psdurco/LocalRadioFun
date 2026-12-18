@@ -46,6 +46,9 @@ public final class HttpServer {
 
         String time(String body);
 
+        /** Lista as vinhetas da pasta configurada (ou da pasta informada). */
+        String jingles(String folder);
+
         // v0.8.0: login (Basic auth) e modo DJ
         boolean isAuthEnabled();
 
@@ -260,6 +263,10 @@ public final class HttpServer {
             sendJson(out, 200, api.browse(param(query, "path")));
         } else if (get && "/api/search".equals(path)) {
             sendJson(out, 200, api.search(param(query, "q")));
+        } else if (get && "/api/jingles".equals(path)) {
+            String f = param(query, "path");
+            if (f.isEmpty()) f = param(query, "folder");
+            sendJson(out, 200, api.jingles(f));
         } else if (post && "/api/add".equals(path)) {
             try {
                 new JSONObject(body == null || body.isEmpty() ? "{}" : body);
@@ -308,6 +315,7 @@ public final class HttpServer {
             else if ("/api/dj/export".equals(path)) sendJson(out, 200, api.djExport(body));
             else sendJson(out, 200, api.djEnqueue(body));
         } else if ("/api/add".equals(path) || "/api/rescan".equals(path)
+                || "/api/jingles".equals(path)
                 || "/api/wifi".equals(path) || "/api/skip".equals(path)
                 || "/api/time".equals(path) || "/api/dj/save".equals(path)
                 || "/api/dj/delete".equals(path) || "/api/dj/import".equals(path)

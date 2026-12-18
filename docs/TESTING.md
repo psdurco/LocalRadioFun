@@ -541,3 +541,41 @@ hora: arquivo gerado 2342_pt.wav (167492 B, pt_BR, pitch=1.0899999, rate=1.04) t
   pick was inserted; i18n pt/en key parity 106/106.
 - Final release installed on the TV Box (`192.168.68.70`, Android 13) over
   the previous release (same signing key) and verified playing.
+
+## 20. v0.9.1 — web DJ tab controls, start-only playlists, punctual playlists
+
+- Build 0.9.1 (versionCode 13). Emulator (Android TV 11, API 30, pt-BR) with
+  library: `Musicas/Teste` (8 × 45 s + 1 × 8 s) and `Vinhetas` (Bom dia, Boa
+  tarde, Boa noite).
+- Web client layout: DOM checks show `timeOn`, `timeEvery`, `timeInfo`,
+  `volumeRange`, `volumeVal`, `jingleFolder`, `jingleFolderSave`, `vinDia`,
+  `vinTarde`, `vinNoite` inside `#viewDj` only, none inside `#viewRadio`; no
+  `djEnd` field in the playlist editor (labels: Nome, Início).
+- Jingles folder: typed `Vinhetas` → toast "Pasta de vinhetas salva.",
+  field normalized to `internal/Vinhetas`, state `time.jingleFolder` updated,
+  selects populated with the three jingles; datalist suggested
+  `internal/Musicas, internal/Musicas/Teste, internal/Vinhetas`.
+- Jingle pickers: saving dia/tarde/noite returned toast "Vinheta salva." and
+  state showed `vinhetas.dia/tarde/noite` with `active: true`.
+- Volume slider in DJ tab: moved to 11 → `state.volume.level = 11` (73%).
+- Spoken time in DJ tab: toggled off/on (toasts), interval 15 min saved;
+  state `time.enabled=true, interval=15`.
+- Playlist editor UI: created `__UI_TESTE__` with start `03:33`; list rendered
+  `03:33 · 0 faixa(s)` (no end time); folder browser (data-djbrowse) navigated
+  Internal → Musicas → Teste.
+- Export/import: export text contains only `nome`/`inicio` + tracks; import
+  with legacy `fim:` ignored it (start `04:05`, 2 tracks resolved).
+- Scheduling on emulator (clock 16:21): PL A (`16:23`, Teste 1 + Teste 2) and
+  PL B (`16:24`, Teste 3):
+  - 16:23:00 PL A started exactly on time (interrupting random Teste 3),
+    playing Teste 1 [DJ PL A] then Teste 2 [DJ PL A];
+  - 16:24:00.001 PL B fired: log `DJ: playlist "PL B" pontual agora —
+    interrompendo internal/Musicas/Teste/Teste 2.mp3 [DJ PL A] e enfileirando
+    1 faixa(s)`; current changed to Teste 3 [DJ PL B] while PL A was still
+    playing (Teste 2 had 29 s left); queued auto/planned items removed;
+  - 16:24:45 (after PL B's last song) radio returned to random mode
+    (Teste 7 [DJ LRFun]) with the 30 s refill/preload/crossfade chain intact.
+- Responsive check of the new DJ tab: 320, 360, 420, 768, 1280, 1920 px — no
+  horizontal overflow; i18n pt/en parity 118/118.
+- Final release installed on the TV Box (`192.168.68.70`, Android 13) over
+  0.9.0 (same signing key) and verified playing.
