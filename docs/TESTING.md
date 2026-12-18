@@ -509,3 +509,35 @@ hora: arquivo gerado 2342_pt.wav (167492 B, pt_BR, pitch=1.0899999, rate=1.04) t
 - Git: playlists/MP3s remain ignored (`*.mp3`, `playlist/`, `test-music/`);
   `apk/` with release/debug APK and SHA256SUMS is tracked; README and
   screenshots updated in English.
+
+## 19. v0.9.0 — 30 s playlist refill, 10 s preload, 1 s crossfade
+
+- Build 0.9.0 (versionCode 12). Emulator (Android TV 11, API 30, pt-BR):
+  library of short test clips (8 × 45 s + 1 × 8 s) in `Musicas/Teste`.
+- Logs observed across consecutive random transitions (45 s tracks):
+  - `sorteio adicionado a playlist (faltando 29 s para o fim de ...): ... [DJ LRFun]`
+    — `/api/state` queue showed the sorted entry with `dj: LRFun`,
+    `auto: true` at ~29.3 s remaining;
+  - `preload: proxima aberta (cabecalho lido, sorteio) ... [DJ LRFun]` at
+    <= 10 s remaining (9.4 s on the 500 ms tick);
+  - `crossfade: ... comecando faltando 1000 ms ... (fade-in 300 ms, fade-out
+    900 ms)` — exact 1000/1001 ms on every transition after the scheduled
+    trigger;
+  - `troca (preload): ... (ja tocando desde o crossfade, fade 1.00)` and
+    `troca executada em 1–2 ms apos o fim da faixa anterior`.
+- Short clip (8 s): refill right at start (`faltando 8 s`), next pre-loaded
+  immediately, crossfade and promotion worked.
+- No-silence check: recorded the host monitor (`sink.monitor`, 48 kHz) for
+  9.2 s across a transition; 50 ms RMS envelope minimum −28.9 dB, median
+  −18.1 dB — no drop near silence during the crossfade.
+- Queue order with a user song added during random mode: auto pick (Teste 5,
+  DJ LRFun) played first, then user song (Teste 7, DJ paulo, mode `queue`);
+  at 29 s before the end of Teste 7 a new random pick (Teste 8) was inserted
+  into the playlist. Skip (`POST /api/skip`) during playback promoted the
+  queue head (Teste 8) and kept `mode: random`.
+- Web client (pt-BR, desktop/mobile 320..1920 no horizontal overflow):
+  playlist item rendered `Teste 3 - DJ LRFun` with the `sorteio` badge;
+  toast `Sorteio adicionado à playlist: Teste 3 - DJ LRFun` appeared when the
+  pick was inserted; i18n pt/en key parity 106/106.
+- Final release installed on the TV Box (`192.168.68.70`, Android 13) over
+  the previous release (same signing key) and verified playing.

@@ -13,7 +13,7 @@ one-click developer mode and one-click static IP — designed for a device
 connected to a low-power FM transmitter.
 
 [![Android](https://img.shields.io/badge/Android-5.0%2B-3DDC84?logo=android&logoColor=white)](#requirements)
-[![Version](https://img.shields.io/badge/version-0.8.1-FFB020)](#download)
+[![Version](https://img.shields.io/badge/version-0.9.0-FFB020)](#download)
 [![APK size](https://img.shields.io/badge/APK-~0.6%20MB-FFB020)](#download)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Author](https://img.shields.io/badge/author-Paulo%20S.%20Durço-FFB020)](https://github.com/psdurco)
@@ -69,13 +69,19 @@ local player and web playlist instead.
    every queued song carries the DJ name (`<song> - DJ <name>`). Songs are
    appended to the FIFO queue; the playlist has **no removal** (each song
    leaves the queue when it starts). Random picks show `DJ LRFun`.
-7. **Gap-less playback** — two `MediaPlayer`s: the next MP3 is opened and
-   prepared **10 seconds** before the current one ends; on completion the
-   prepared player is promoted (measured player switch: 1–2 ms).
-8. **Random mode** — with an empty queue, 10 seconds before the end LRF picks
-   a random MP3 (never repeating the current one), appends it to the queue and
-   pre-loads it like any queued song. A **skip** (`>>`) button on the web
-   jumps to the next song or starts a random pick when the queue is empty.
+7. **Gap-less playback** — two `MediaPlayer`s: **30 seconds** before the end,
+   if the queue is empty a random MP3 (never repeating the current one) is
+   inserted into the playlist (`DJ LRFun`); **10 seconds** before the end the
+   next file (header/index) is opened and prepared; **1 second** before the
+   end the prepared track starts playing with a **crossfade** (fade-in on the
+   new track, fade-out on the current one), keeping the loudness
+   normalization. On completion the prepared player is promoted (measured
+   player switch: 1–2 ms) — no silence between songs, jingles or effects.
+8. **Random mode** — with an empty queue, the random pick is inserted into the
+   playlist 30 seconds before the end, so the playlist always shows the next
+   song before it starts (web client shows a `sorteio` / `random pick` badge
+   and a toast). A **skip** (`>>`) button on the web jumps to the next song or
+   starts a random pick when the queue is empty.
 9. **Persistent playlists and playback resume** — DJ playlists are stored in
    the app's private storage; the current song, its position and the queue are
    checkpointed continuously. After an APK restart or a TV Box/Android reboot,
@@ -167,14 +173,18 @@ local player and web playlist instead.
 - **Pure Java, no AndroidX**: ~0.6 MB APK, runs on old TV Boxes (minSdk 21 /
   Android 5.0). Only dependency: `com.google.zxing:core` (QR Code). Build:
   AGP 8.9.2 + Gradle 8.11.1, JDK 17, compileSdk 35, targetSdk 30.
-- **Gap-less playback**: `PlaybackEngine` keeps two `MediaPlayer`s. With 10 s
-  or less remaining (`PRELOAD_MS = 10000`) the next file is opened with
-  `prepare()`; on `onCompletion` the prepared player is promoted and the old
-  one released. If the queue is empty, a random track (excluding the current
-  one) is appended to the queue (`Entry.auto`, `DJ LRFun`) and pre-loaded from
-  the head exactly like a queued song. Diagnostic logs:
-  `sorteio adicionado a playlist`, `preload`, `troca (preload)`,
-  `troca executada em N ms`.
+- **Gap-less playback**: `PlaybackEngine` keeps two `MediaPlayer`s:
+  - `REFILL_LEAD_MS = 30000`: with 30 s or less remaining, if the queue is
+    empty a random track (excluding the current one) is appended to the
+    playlist (`Entry.auto`, `DJ LRFun`);
+  - `PRELOAD_MS = 10000`: with 10 s or less remaining the next file is opened
+    with `prepare()` (header/index read) and left ready;
+  - `CROSSFADE_LEAD_MS = 1000`: with 1 s remaining the next track starts
+    (`fade-in` 300 ms) while the current one fades out (900 ms), with the
+    normalizer gain applied to both players; on `onCompletion` the prepared
+    player is promoted and the old one released. Diagnostic logs:
+    `sorteio adicionado a playlist`, `preload`, `crossfade`,
+    `troca (preload)`, `troca executada em N ms`.
 - **Queue and skip**: `POST /api/add` is the only way to add songs from the
   radio page; there is no remove endpoint. The current song leaves the queue
   (FIFO) when it starts; `POST /api/skip` (web `>>` button) skips the current
@@ -234,9 +244,9 @@ local player and web playlist instead.
 
 Ready-to-use APKs are committed in this repository:
 
-- [`apk/LRF-v0.8.1-release.apk`](apk/LRF-v0.8.1-release.apk) — release build,
+- [`apk/LRF-v0.9.0-release.apk`](apk/LRF-v0.9.0-release.apk) — release build,
   signed with the project release key.
-- [`apk/LRF-v0.8.1-debug.apk`](apk/LRF-v0.8.1-debug.apk) — debug build for
+- [`apk/LRF-v0.9.0-debug.apk`](apk/LRF-v0.9.0-debug.apk) — debug build for
   tests and sideload experiments.
 - [`apk/SHA256SUMS`](apk/SHA256SUMS) — checksums of both APKs.
 
@@ -311,9 +321,9 @@ declared in the manifest.
 
 ```bash
 # installs, grants permissions, sets as home and (Android 12+) grants the HOME role
-tools/tvbox_setup.sh apk/LRF-v0.8.1-release.apk
+tools/tvbox_setup.sh apk/LRF-v0.9.0-release.apk
 # on Android 10+ add --wifi-off to also run `adb shell svc wifi disable`
-tools/tvbox_setup.sh apk/LRF-v0.8.1-release.apk --wifi-off
+tools/tvbox_setup.sh apk/LRF-v0.9.0-release.apk --wifi-off
 ```
 
 The script runs:

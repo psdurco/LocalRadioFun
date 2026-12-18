@@ -3,6 +3,31 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [SemVer](https://semver.org/).
 
+## [0.9.0] — 2026-12-18
+
+### Changed
+- **Playlist never empty (30 s rule)**: with `REFILL_LEAD_MS = 30000`, 30 s
+  before the current track ends LRF checks the queue; if it is empty a random
+  MP3 (never repeating the current one) is drawn and inserted into the
+  playlist (`Entry.auto`, `DJ LRFun`). Short tracks (<= 30 s) get their
+  refill as soon as they start.
+- **Crossfade (1 s before the end)**: with `PRELOAD_MS = 10000` the next file
+  (header/index) is opened and prepared 10 s before the end; with
+  `CROSSFADE_LEAD_MS = 1000` (scheduled precisely, no 500 ms tick jitter) the
+  next track starts with a 300 ms fade-in while the current one fades out in
+  900 ms. On `onCompletion` the already-playing player is promoted (1–2 ms)
+  and the old one released. Loudness normalization (`VolumeNormalizer`) is
+  applied to both players during the overlap, now also with per-player fade
+  gains; `setDucked` keeps working. Failed pre-loaded tracks recover the
+  current track volume and drop the slot; `playnow`/`skip` discard an already
+  started pre-loaded track. Logs: `crossfade: ... faltando N ms`.
+- **Web client feedback for random picks**: `/api/state` marks queue entries
+  with `auto`, and the Playlist card shows a `sorteio` / `random pick` badge
+  plus a toast (`Sorteio adicionado à playlist: <title> - DJ LRFun`) whenever
+  the radio inserts a random pick. Added user songs keep their DJ name and no
+  badge. New i18n keys in pt-BR and en with full parity (106 keys).
+- Bumped to versionCode 12 / versionName 0.9.0; APK artifacts under `apk/`.
+
 ## [0.8.1] — 2026-12-17
 
 ### Added

@@ -11,6 +11,8 @@
       now_playing: 'Tocando agora',
       playlist: 'Playlist',
       queue_empty: 'A fila está vazia — a próxima música será sorteada do acervo.',
+      queue_auto: 'sorteio',
+      auto_added_toast: 'Sorteio adicionado à playlist: {title} - DJ {dj}',
       locked: '🔒 Sem remoção: cada faixa sai da fila ao começar a tocar · >> pula a música atual.',
       skip_title: 'Pular para a próxima música',
       skip_toast: 'Pulando para a próxima…',
@@ -117,6 +119,8 @@
       now_playing: 'Now playing',
       playlist: 'Playlist',
       queue_empty: 'The queue is empty — the next song will be picked at random from the library.',
+      queue_auto: 'random pick',
+      auto_added_toast: 'Random pick added to the playlist: {title} - DJ {dj}',
       locked: '🔒 No removal: each song leaves the queue as it starts · >> skips the current one.',
       skip_title: 'Skip to the next song',
       skip_toast: 'Skipping to the next…',
@@ -261,6 +265,8 @@
   }
 
   var state = null;
+  var autoPrev = {};
+  var hadState = false;
   var currentPath = '';
   var viewSeq = 0;
   var searchSeq = 0;
@@ -419,10 +425,32 @@
       for (var i = 0; i < q.length; i++) {
         html += '<li><span class="idx">' + (i + 1) + '</span>'
           + '<span class="ttl">' + esc(withDj(q[i].title, q[i].dj)) + '</span>'
+          + (q[i].auto ? '<span class="auto">' + esc(t('queue_auto')) + '</span>' : '')
           + '<span class="fld">' + esc(q[i].folderName || '') + '</span></li>';
       }
       ol.innerHTML = html;
     }
+
+    // feedback dos sorteios: o APK insere a faixa sorteada na playlist 30 s
+    // antes do fim da atual; quando ela aparece na fila, avisa no toast.
+    var autoNow = {};
+    for (var ai = 0; ai < q.length; ai++) {
+      if (q[ai].auto) autoNow[q[ai].id] = (autoNow[q[ai].id] || 0) + 1;
+    }
+    if (hadState) {
+      for (var aid in autoNow) {
+        if (autoNow[aid] > (autoPrev[aid] || 0)) {
+          for (var aj = 0; aj < q.length; aj++) {
+            if (q[aj].auto && q[aj].id === aid) {
+              toast(t('auto_added_toast', { title: q[aj].title, dj: q[aj].dj || 'LRFun' }));
+              break;
+            }
+          }
+        }
+      }
+    }
+    autoPrev = autoNow;
+    hadState = true;
 
     var lib = state.library || {};
     $('libCount').textContent = (lib.tracks || 0) + ' MP3'

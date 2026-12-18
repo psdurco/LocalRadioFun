@@ -31,12 +31,17 @@ import java.util.Random;
  *  - A fila e FIFO e somente leitura: a faixa sai da fila quando comeca a tocar
  *    (ninguem remove). O botao de pular (skipNext) descarta a faixa atual e
  *    comeca a proxima; se a fila estiver vazia, sorteia e adiciona na playlist.
+ *  - Playlist nunca vazia: faltando REFILL_LEAD_MS (30 s) para o fim da faixa
+ *    atual, se a fila estiver vazia o motor sorteia um MP3 aleatorio do acervo
+ *    (sem repetir o atual) e o insere na playlist (entra na fila como qualquer
+ *    outro item).
  *  - O arquivo seguinte e aberto/preparado PRELOAD_MS (10 s) antes do fim do
- *    atual (dois MediaPlayers: "current" e "next"). Na troca o player
- *    preparado ja esta pronto, sem impressao de lag.
- *  - Fila vazia na hora do preload -> sorteia um MP3 aleatorio do acervo (sem
- *    repetir o atual) e adiciona ao fim da playlist, para ser pre-carregado
- *    como qualquer item da fila (nenhum lag entre sorteios).
+ *    atual (dois MediaPlayers: "current" e "next"). Faltando
+ *    CROSSFADE_LEAD_MS (1 s) para o fim, a proxima ja comeca a tocar (fade-in)
+ *    enquanto a atual faz fade-out: troca sem silencio e sem lag. A promocao
+ *    oficial (fila/estado) acontece no onCompletion da atual.
+ *  - Normalizacao de volume (VolumeNormalizer) vale nas duas faixas do
+ *    crossfade, combinada com os fades.
  *  - Cada item da fila guarda o DJ (nome de quem escolheu a musica); o
  *    sorteio aleatorio usa "DJ LRFun".
  *  - setDucked(true/false) abaixa/restaura o volume com fade para o aviso de
@@ -50,6 +55,17 @@ public final class PlaybackEngine {
     private static final long SAVE_EVERY_MS = 2000L;
     /** Antecedencia com que a proxima faixa e aberta (dentro da faixa pedida: 5-10 s). */
     public static final long PRELOAD_MS = 10000L;
+    /**
+     * Antecedencia para a playlist nunca ficar vazia: faltando 30 s para o fim
+     * da faixa atual, se a fila estiver vazia o motor sorteia uma faixa do
+     * acervo e a insere na playlist.
+     */
+    public static final long REFILL_LEAD_MS = 30000L;
+    /** A proxima faixa comeca a tocar (crossfade) 1 s antes do fim da atual. */
+    public static final long CROSSFADE_LEAD_MS = 1000L;
+    /** Duracao dos fades do crossfade (a atual sai em ~1 s, a nova entra rapido). */
+    private static final long FADE_OUT_MS = 900L;
+    private static final long FADE_IN_MS = 300L;
     private static final long TICK_MS = 500L;
     /** "DJ" dos sorteios automaticos (nao ha pessoa escolhendo): "DJ LRFun". */
     public static final String DJ_RADIO = "LRFun";
@@ -96,6 +112,14 @@ public final class PlaybackEngine {
     private LoudnessEnhancer nextEnh;
     private long lastPrepareAttempt = 0L;
     private int failStreak = 0;
+    /** Fade da faixa atual (1 = volume normal) e da proxima que ja comecou. */
+    private float currentFade = 1.0f;
+    private float nextFade = 1.0f;
+    /** true quando a faixa pre-carregada ja comecou (crossfade antes do fim). */
+    private boolean nextStarted = false;
+    private MediaPlayer crossfadeScheduledFor = null;
+    private int currentFadeSeq = 0;
+    private int nextFadeSeq = 0;
     private long lastCompletionAt = 0L;
     private boolean started = false;
     private boolean released = false;
@@ -115,10 +139,24 @@ public final class PlaybackEngine {
         public void run() {
             if (released) return;
             try {
-                if (current != null && next == null) {
+                if (current != null) {
                     int dur = current.getDuration();
                     int pos = current.getCurrentPosition();
-                    if (dur > 0 && (dur - pos) <= PRELOAD_MS) prepareNext();
+                    if (dur > 0) {
+                        long left = (long) dur - pos;
+                        // 1) Faltando 30 s: garante a playlist com pelo menos 1 faixa.
+                        if (left <= REFILL_LEAD_MS) ensureQueueFilled(left);
+                        // 2) Faltando 10 s: abre/prepara (cabecalho) a proxima faixa.
+                        if (left <= PRELOAD_MS && next == null) prepareNext();
+                        // 3) Faltando 1 s: dispara o crossfade (fade-in/fade-out).
+                        if (next != null && !nextStarted) {
+                            if (left <= CROSSFADE_LEAD_MS) {
+                                startCrossfade(left);
+                            } else if (left <= CROSSFADE_LEAD_MS + TICK_MS) {
+                                scheduleCrossfade(left);
+                            }
+                        }
+                    }
                 }
             } catch (IllegalStateException ignored) {
                 // player em transicao
@@ -163,19 +201,7 @@ public final class PlaybackEngine {
                 handler.removeCallbacks(ticker);
                 saveState();
                 releaseCurrent();
-                if (next != null) {
-                    try {
-                        next.release();
-                    } catch (Exception ignored) {
-                    }
-                    releaseEnh(nextEnh);
-                    nextEnh = null;
-                    nextNorm = 1.0f;
-                    next = null;
-                    nextTrack = null;
-                    nextDj = "";
-                    nextIsRandom = false;
-                }
+                dropNext();
             }
         });
     }
@@ -313,11 +339,149 @@ public final class PlaybackEngine {
                 // Normalizador: atenuacao entra no volume do player; reforco (>1)
                 // vai pelo LoudnessEnhancer da sessao. O fade/duck continua valendo.
                 float att = Math.min(1.0f, currentNorm);
-                float v = outputGain * att;
+                float v = outputGain * currentFade * att;
                 p.setVolume(v, v);
             } catch (Exception ignored) {
             }
         }
+        MediaPlayer n = next;
+        if (n != null && nextStarted) {
+            try {
+                float att = Math.min(1.0f, nextNorm);
+                float v = outputGain * nextFade * att;
+                n.setVolume(v, v);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    /**
+     * Rampa de fade: isNext=true controla a faixa pre-carregada (nextFade),
+     * false controla a atual (currentFade). A rampa e cancelada se o slot mudar.
+     */
+    private void rampFade(final boolean isNext, final float to, final long ms) {
+        final int seq = isNext ? ++nextFadeSeq : ++currentFadeSeq;
+        final float from = isNext ? nextFade : currentFade;
+        final long t0 = SystemClock.elapsedRealtime();
+        final long dur = Math.max(1L, ms);
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (released) return;
+                if (isNext) {
+                    if (seq != nextFadeSeq || next == null) return;
+                } else {
+                    if (seq != currentFadeSeq || current == null) return;
+                }
+                float k = Math.min(1.0f, (SystemClock.elapsedRealtime() - t0) / (float) dur);
+                float v = from + (to - from) * k;
+                if (isNext) {
+                    nextFade = v;
+                } else {
+                    currentFade = v;
+                }
+                applyGain();
+                if (k < 1.0f) handler.postDelayed(this, 30L);
+            }
+        });
+    }
+
+    /**
+     * Mantem a playlist abastecida: faltando REFILL_LEAD_MS (30 s) para o fim
+     * da faixa atual, se a fila estiver vazia sorteia um MP3 do acervo (sem
+     * repetir o atual) e o insere na playlist. Devolve true se inseriu.
+     */
+    private boolean ensureQueueFilled(long leftMs) {
+        if (library.isEmpty()) return false;
+        Entry added = null;
+        synchronized (queue) {
+            if (!queue.isEmpty()) return false;
+            Track r = pickRandom(currentTrack);
+            if (r == null) return false;
+            added = new Entry(r, DJ_RADIO, true);
+            queue.addLast(added);
+        }
+        Log.i(TAG, "sorteio adicionado a playlist (faltando " + Math.max(0L, leftMs / 1000L)
+                + " s para o fim de " + (currentTrack == null ? "-" : currentTrack.id)
+                + "): " + added.track.id + " [DJ " + added.dj + "]");
+        saveState();
+        return true;
+    }
+
+    /**
+     * Antecipa o inicio da faixa pre-carregada: faltando CROSSFADE_LEAD_MS (1 s)
+     * a proxima comeca a tocar com fade-in enquanto a atual faz fade-out. A
+     * promocao oficial continua sendo feita no onCompletion da atual (advance()),
+     * que aproveita o mesmo player (sem lag e sem recriar).
+     */
+    private void startCrossfade(long leftMs) {
+        if (next == null || nextStarted || nextTrack == null) return;
+        try {
+            nextFade = 0f;
+            nextFadeSeq++;
+            next.setVolume(0f, 0f);
+            next.start();
+            nextStarted = true;
+            Log.i(TAG, "crossfade: " + nextTrack.id + " comecando faltando " + leftMs
+                    + " ms para o fim de " + (currentTrack == null ? "-" : currentTrack.id)
+                    + " (fade-in " + FADE_IN_MS + " ms, fade-out " + FADE_OUT_MS + " ms)");
+            rampFade(true, 1.0f, FADE_IN_MS);
+            rampFade(false, 0.0f, FADE_OUT_MS);
+        } catch (Exception e) {
+            Log.w(TAG, "crossfade falhou: " + e);
+            nextStarted = false;
+            nextFade = 1.0f;
+            nextFadeSeq++;
+            rampFade(false, 1.0f, 120L);
+        }
+    }
+
+    /**
+     * Agenda o crossfade para comecar faltando exatamente CROSSFADE_LEAD_MS
+     * (1 s) para o fim da faixa atual (o tick de 500 ms tem jitter).
+     */
+    private void scheduleCrossfade(long leftMs) {
+        final MediaPlayer target = next;
+        if (target == null || crossfadeScheduledFor == target) return;
+        crossfadeScheduledFor = target;
+        long delay = Math.max(0L, leftMs - CROSSFADE_LEAD_MS);
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (released || next == null || next != target || nextStarted) return;
+                long left = CROSSFADE_LEAD_MS;
+                try {
+                    left = (long) current.getDuration() - current.getCurrentPosition();
+                } catch (IllegalStateException ignored) {
+                }
+                startCrossfade(left);
+            }
+        }, delay);
+    }
+
+    /** Descarta o player pre-carregado (se existir) e zera o slot. */
+    private void dropNext() {
+        crossfadeScheduledFor = null;
+        nextFadeSeq++;
+        nextFade = 1.0f;
+        nextStarted = false;
+        if (next != null) {
+            try {
+                next.stop();
+            } catch (Exception ignored) {
+            }
+            try {
+                next.release();
+            } catch (Exception ignored) {
+            }
+        }
+        releaseEnh(nextEnh);
+        nextEnh = null;
+        nextNorm = 1.0f;
+        next = null;
+        nextTrack = null;
+        nextDj = "";
+        nextIsRandom = false;
     }
 
     /** Aplica o ganho de normalizacao: atenua no volume ou reforca com LoudnessEnhancer. */
@@ -426,6 +590,8 @@ public final class PlaybackEngine {
             if (promote) {
                 MediaPlayer old = current;
                 LoudnessEnhancer oldEnh = currentEnh;
+                boolean early = nextStarted;
+                float carriedFade = early ? nextFade : 1.0f;
                 current = next;
                 currentTrack = nextTrack;
                 currentDj = nextDj;
@@ -437,10 +603,17 @@ public final class PlaybackEngine {
                 nextTrack = null;
                 nextDj = "";
                 nextIsRandom = false;
+                nextStarted = false;
+                nextFade = 1.0f;
+                nextFadeSeq++;
+                currentFadeSeq++;
+                currentFade = carriedFade;
                 randomMode = fromQueue ? target.auto : true;
                 releaseEnh(oldEnh);
                 Log.i(TAG, "troca (preload): " + currentTrack.id
-                        + (currentDj.isEmpty() ? "" : " [DJ " + currentDj + "]"));
+                        + (currentDj.isEmpty() ? "" : " [DJ " + currentDj + "]")
+                        + (early ? " (ja tocando desde o crossfade, fade "
+                        + String.format(java.util.Locale.US, "%.2f", carriedFade) + ")" : ""));
                 if (old != null) {
                     try {
                         old.release();
@@ -448,20 +621,13 @@ public final class PlaybackEngine {
                     }
                 }
                 startCurrent();
+                if (currentFade < 1.0f) {
+                    rampFade(false, 1.0f, Math.max(40L, (long) (FADE_IN_MS * (1.0f - currentFade))));
+                }
                 return;
             }
             // O alvo mudou (ex.: fila recebeu item no lugar do sorteio): descarta.
-            try {
-                next.release();
-            } catch (Exception ignored) {
-            }
-            releaseEnh(nextEnh);
-            nextEnh = null;
-            nextNorm = 1.0f;
-            next = null;
-            nextTrack = null;
-            nextDj = "";
-            nextIsRandom = false;
+            dropNext();
         }
 
         if (fromQueue) {
@@ -521,6 +687,11 @@ public final class PlaybackEngine {
             public void run() {
                 if (released || t == null) return;
                 releaseCurrent();
+                if (next != null && nextStarted) {
+                    // A pre-carregada ja estava tocando no crossfade: descarta para
+                    // nao continuar soando junto com a faixa escolhida.
+                    dropNext();
+                }
                 currentTrack = t;
                 currentDj = (dj == null || dj.isEmpty()) ? DJ_RADIO : dj;
                 currentNorm = normalizer.gainForTrack(t);
@@ -561,31 +732,25 @@ public final class PlaybackEngine {
                     + " ms apos o fim da faixa anterior");
             lastCompletionAt = 0L;
         }
-        // Faixas curtas (<= PRELOAD_MS) ja precisam da proxima preparada agora.
+        // Faixas curtas: garantem a playlist (<= 30 s) e a proxima preparada (<= 10 s).
         try {
             int dur = current.getDuration();
-            if (dur > 0 && dur <= PRELOAD_MS) prepareNext();
+            if (dur > 0) {
+                if (dur <= REFILL_LEAD_MS && queueSize() == 0) ensureQueueFilled(dur);
+                if (dur <= PRELOAD_MS) prepareNext();
+            }
         } catch (IllegalStateException ignored) {
         }
     }
 
-    /** Abre a proxima faixa (proximo da fila ou sorteio) e deixa o player pronto. */
+    /** Abre a proxima faixa (proximo da fila) e deixa o player pronto. */
     private void prepareNext() {
         if (released || next != null) return;
+        // Fila vazia (ex.: faixa curta demais para o aviso de 30 s): garante o sorteio.
+        if (queueSize() == 0) ensureQueueFilled(PRELOAD_MS);
         Entry head;
         synchronized (queue) {
             head = queue.peekFirst();
-            if (head == null) {
-                // Fila vazia: sorteia e ja adiciona na playlist (FIFO). Assim a
-                // faixa e pre-carregada como qualquer item da fila e a troca no
-                // fim do atual nao tem lag.
-                Track r = pickRandom(currentTrack);
-                if (r != null) {
-                    head = new Entry(r, DJ_RADIO, true);
-                    queue.addLast(head);
-                    Log.i(TAG, "sorteio adicionado a playlist: " + r.id);
-                }
-            }
         }
         if (head == null) return;
         Track t = head.track;
@@ -599,9 +764,13 @@ public final class PlaybackEngine {
             nextTrack = t;
             nextDj = dj;
             nextIsRandom = isRandom;
+            nextFade = 1.0f;
+            nextStarted = false;
+            crossfadeScheduledFor = null;
+            nextFadeSeq++;
             nextNorm = normalizer.gainForTrack(t);
             attachNorm(next, nextNorm, true);
-            Log.i(TAG, "preload: proxima aberta (" + (isRandom ? "sorteio" : "fila")
+            Log.i(TAG, "preload: proxima aberta (cabecalho lido, " + (isRandom ? "sorteio" : "fila")
                     + ") " + t.id + (dj.isEmpty() ? "" : " [DJ " + dj + "]"));
         } catch (Exception e) {
             Log.w(TAG, "preload falhou: " + t.id, e);
@@ -657,6 +826,20 @@ public final class PlaybackEngine {
             public boolean onError(MediaPlayer p, int what, int extra) {
                 Log.w(TAG, "erro player what=" + what + " extra=" + extra
                         + " em " + t.id + " (" + releaseMode(what) + ")");
+                if (p == next) {
+                    // Faixa pre-carregada falhou: descarta o slot e, se o fade-out
+                    // ja tinha comecado, devolve o volume da faixa atual.
+                    handler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (next != p) return;
+                            boolean fadingOut = currentFade < 1.0f;
+                            dropNext();
+                            if (fadingOut) rampFade(false, 1.0f, 120L);
+                        }
+                    });
+                    return true;
+                }
                 if (p == current) {
                     handler.post(new Runnable() {
                         @Override
@@ -847,6 +1030,8 @@ public final class PlaybackEngine {
     private void releaseCurrent() {
         MediaPlayer p = current;
         current = null;
+        currentFade = 1.0f;
+        currentFadeSeq++;
         releaseEnh(currentEnh);
         currentEnh = null;
         if (p != null) {

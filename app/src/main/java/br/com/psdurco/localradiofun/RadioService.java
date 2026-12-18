@@ -640,6 +640,7 @@ public class RadioService extends Service implements HttpServer.Api {
             for (PlaybackEngine.Entry e : engine.queueSnapshot()) {
                 JSONObject item = library.trackJson(e.track);
                 item.put("dj", e.dj);
+                item.put("auto", e.auto);
                 q.put(item);
             }
             o.put("queue", q);
