@@ -27,6 +27,11 @@ and the project uses [SemVer](https://semver.org/).
   `fim:`/`end:` lines; export writes only `inicio:`.
 - i18n pt-BR/en updated (key parity 118/118); bumped to versionCode 13 /
   versionName 0.9.1; APK artifacts under `apk/`.
+- Docs screenshots regenerated in English for v0.9.1: `03-main-tv.png`
+  (TV, v0.9.1), `04-web-desktop.png` and `05-web-mobile.png` (Radio tab
+  without volume/time), `08-web-dj.png` (DJ tab with playlists and the new
+  Voice, jingles and volume card) and new `09-web-dj-editor.png` (playlist
+  editor with Start only and Added tracks).
 
 ## [0.9.0] — 2026-12-18
 

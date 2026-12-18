@@ -137,17 +137,21 @@ local player and web playlist instead.
 |---|---|
 | ![Main screen](docs/screenshots/03-main-tv.png) | ![Web interface](docs/screenshots/04-web-desktop.png) |
 
+| DJ mode: playlists, voice, jingles and volume | DJ playlist editor (start only, folders, Added) |
+|---|---|
+| ![DJ mode](docs/screenshots/08-web-dj.png) | ![DJ playlist editor](docs/screenshots/09-web-dj-editor.png) |
+
 | Settings (login, jingles, DJ mode) | Settings tools (developer mode, Fix IP) |
 |---|---|
 | ![Settings](docs/screenshots/06-settings.png) | ![Settings tools](docs/screenshots/07-settings-tools.png) |
 
-| DJ mode playlist editor (folders, Added disabled) | Web client (phone) |
+| Web client (phone) | Permission overlay |
 |---|---|
-| ![DJ mode](docs/screenshots/08-web-dj.png) | ![Mobile web](docs/screenshots/05-web-mobile.png) |
+| ![Mobile web](docs/screenshots/05-web-mobile.png) | ![Permission overlay](docs/screenshots/01-permission.png) |
 
-| Permission overlay | Android permission dialog |
-|---|---|
-| ![Permission overlay](docs/screenshots/01-permission.png) | ![Permission dialog](docs/screenshots/02-permission-dialog.png) |
+| Android permission dialog |
+|---|
+| ![Permission dialog](docs/screenshots/02-permission-dialog.png) |
 
 ## How it works
 

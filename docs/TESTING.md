@@ -577,5 +577,15 @@ hora: arquivo gerado 2342_pt.wav (167492 B, pt_BR, pitch=1.0899999, rate=1.04) t
     (Teste 7 [DJ LRFun]) with the 30 s refill/preload/crossfade chain intact.
 - Responsive check of the new DJ tab: 320, 360, 420, 768, 1280, 1920 px — no
   horizontal overflow; i18n pt/en parity 118/118.
+- Screenshots (English, emulator en-US, documentation IP `192.0.2.10` via
+  `public_url`, demo library 16 MP3 in `Musicas/Anos80`, `Musicas/MPB`,
+  `Musicas/Anos90` + 3 jingles in `Vinhetas`): regenerated
+  `docs/screenshots/03-main-tv.png` (v0.9.1), `04-web-desktop.png`,
+  `05-web-mobile.png` (Radio tab without volume/time), `08-web-dj.png` (DJ
+  tab: Friday Night Rock playlist + Voice, jingles and volume card with
+  Announce time 15 min, volume 80%, jingles folder `internal/Vinhetas` and
+  Bom dia/Boa tarde/Boa noite selected) and added
+  `09-web-dj-editor.png` (Edit playlist: Name + Start only, folder browser
+  with Added disabled tracks and Playlist songs).
 - Final release installed on the TV Box (`192.168.68.70`, Android 13) over
   0.9.0 (same signing key) and verified playing.
