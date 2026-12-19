@@ -3,6 +3,55 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [SemVer](https://semver.org/).
 
+## [0.10.0] — 2026-12-19
+
+### Added
+- **Random-pick music folder** (`POST /api/settings {"musicFolder": ...}`, web
+  DJ tab → **Music folder (random pick)**): the random draw (30 s refill,
+  skip, playnow) only picks MP3s under the configured library folder
+  (subfolders included); jingles, effects and any other folder stay out of the
+  draw. Search, DJ mode and manual **+ Add** keep using the whole library.
+  `/api/state` reports `musicFolder` and `randomPool`; invalid folders return
+  `bad_folder`.
+- **Spoken time — hour files first** (`POST /api/time {"hourFolder": ...}`):
+  when the configured folder contains `HH_MM.wav` or `HH_MM.mp3` (e.g.
+  `14_00.wav`) for the slot, that file is played and the TTS engine is **not**
+  initialized or used; missing files fall back to the device TTS, now created
+  on demand only (nothing is synthesized while hour files exist).
+- **Jingle after the time** (`jingleAfter` toggle + fixed `jingleHora` /
+  **Time jingle** field): with the toggle on, a random jingle from the jingles
+  folder plays after the hour (never repeating the greeting jingle that just
+  played); with the toggle off, the fixed Time jingle plays, if set.
+- **Announcement mix and pre-load**: music ducked to **15%**, hour file / TTS
+  / jingles at **80%** with fades; greeting jingle, hour and after jingle are
+  prepared in their own `MediaPlayer`s **15 s before the slot** and again
+  **right after the previous announcement ends** (next slot ready in advance,
+  no silent gap).
+- **Web client**:
+  - new folder/file picker overlay with the same flow as the playlist search
+    (breadcrumbs, folder rows with MP3/WAV counts, song rows, search box, Use
+    this folder / Clear) used for the music folder, jingles folder, hour files
+    folder and time jingle;
+  - footer shows the app version (`· v0.10.0`);
+  - spoken-time info now shows the source (`Next announcement: 15:45 · file
+    15_45.wav` / `· TTS voice`); i18n pt-BR/en parity 155/155.
+- New screenshot `docs/screenshots/10-web-folder-picker.png`; the other web and
+  TV screenshots were regenerated for v0.10.0 in English.
+- Bumped to versionCode 14 / versionName 0.10.0; APK artifacts under `apk/`.
+
+### Changed
+- `PlaybackEngine.DUCK_GAIN` 8% → 15%, with a `duck ligado/desligado` log line.
+- `Library` indexes folders containing `.wav` files separately (`wavCounts`)
+  so folders with only `HH_MM.wav` hour files are visible in the browser and
+  accepted as hour folder (`/api/browse` folders carry `wav`); `.wav` files
+  are not added to the library index or the random draw.
+- Web DJ tab card renamed to **Radio, voice, jingles and volume**; the
+  jingles folder free-text field was replaced by the picker.
+- `TimeAnnouncer` refactored: per-slot plan with pre-loaded parts, hour file
+  lookup (`HH_MM.wav` preferred over `HH_MM.mp3`), lazy TTS initialization,
+  lazy next-slot TTS generation, `nextSource`/`nextFile` in `/api/state`'s
+  `time` object.
+
 ## [0.9.1] — 2026-12-18
 
 ### Changed

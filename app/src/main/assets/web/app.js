@@ -110,11 +110,48 @@
       dj_empty: 'Nenhuma playlist criada ainda.',
       dj_tracks_n: '{n} faixa(s)',
       volume_aria: 'Volume do aparelho',
-      dj_audio_title: 'Voz, vinhetas e volume',
+      dj_audio_title: 'Rádio, voz, vinhetas e volume',
+      time_after_on: 'Vinheta após a hora',
+      time_after_hint: 'Ligada: depois da hora falada toca uma vinheta sorteada da pasta de vinhetas. Desligada: toca a vinheta da hora certa escolhida abaixo, se houver.',
+      time_after_info: '{n} vinheta(s) na pasta de vinhetas',
+      time_after_none: 'Sem vinhetas na pasta de vinhetas',
+      time_after_on_toast: 'Vinheta após a hora ligada.',
+      time_after_off_toast: 'Vinheta após a hora desligada.',
+      time_next_file: 'Próximo aviso: {t} · arquivo {f}',
+      time_next_tts: 'Próximo aviso: {t} · voz TTS',
+      radio_folders: 'Pastas e arquivos da rádio',
+      pick_folder: 'Escolher pasta…',
+      pick_track: 'Escolher vinheta…',
+      clear: 'Limpar',
+      close: 'Fechar',
+      use_folder: 'Usar esta pasta',
+      pick_music_title: 'Pasta de músicas do sorteio',
+      pick_jingle_title: 'Pasta de vinhetas',
+      pick_hour_title: 'Pasta dos arquivos de hora',
+      pick_hora_title: 'Vinheta da hora certa',
+      picker_no_results: 'Nenhuma pasta ou faixa encontrada.',
+      music_folder: 'Pasta de músicas (sorteio)',
+      music_folder_hint: 'Só os MP3 desta pasta (com subpastas) entram no sorteio: vinhetas, efeitos e o resto ficam de fora. Modo DJ, busca e adição manual continuam com a biblioteca inteira.',
+      music_folder_none: 'Toda a biblioteca',
+      music_folder_val: '{folder} · {n} MP3 no sorteio',
+      music_folder_saved: 'Pasta de músicas salva ({n} MP3 no sorteio).',
+      music_folder_bad: 'Pasta não encontrada na biblioteca.',
+      hour_folder: 'Pasta dos arquivos de hora',
+      hour_folder_hint: 'Arquivos HH_MM.wav ou HH_MM.mp3 (ex.: 14_00.wav): se o arquivo do horário existir, a hora sai dele e o TTS não é usado. Sem o arquivo, o app fala pelo TTS do aparelho.',
+      hour_folder_none: 'Nenhuma (usa TTS)',
+      hour_folder_val: '{folder} · {n} arquivo(s)',
+      hour_folder_saved: 'Pasta dos arquivos de hora salva.',
+      jingle_hora: 'Vinheta da hora certa',
+      jingle_hora_hint: 'Toca logo depois da hora falada. Com "Vinheta após a hora" ligada, o app sorteia uma da pasta de vinhetas no lugar desta.',
+      jingle_hora_none: 'Nenhuma',
+      jingle_hora_saved: 'Vinheta da hora certa salva.',
+      jingle_hora_bad: 'Faixa não encontrada.',
       jingle_folder: 'Pasta de vinhetas',
       jingle_folder_ph: 'Ex.: Vinhetas',
       jingle_folder_save: 'Salvar',
-      jingle_folder_hint: 'Pasta da biblioteca onde ficam as vinhetas de bom dia, boa tarde e boa noite (subpastas incluídas).',
+      jingle_folder_hint: 'Pasta da biblioteca onde ficam as vinhetas de bom dia, boa tarde e boa noite e a fonte do sorteio de "Vinheta após a hora" (subpastas incluídas).',
+      jingle_folder_none: 'Nenhuma',
+      jingle_folder_val: '{folder} · {n} vinheta(s)',
       jingle_folder_saved: 'Pasta de vinhetas salva.',
       jingle_folder_bad: 'Pasta não encontrada na biblioteca.',
       vin_dia: 'Bom dia',
@@ -230,11 +267,48 @@
       dj_empty: 'No playlist created yet.',
       dj_tracks_n: '{n} song(s)',
       volume_aria: 'Device volume',
-      dj_audio_title: 'Voice, jingles and volume',
+      dj_audio_title: 'Radio, voice, jingles and volume',
+      time_after_on: 'Jingle after the time',
+      time_after_hint: 'On: after the spoken time a random jingle from the jingles folder plays. Off: the fixed time jingle picked below plays, if set.',
+      time_after_info: '{n} jingle(s) in the jingles folder',
+      time_after_none: 'No jingles in the jingles folder',
+      time_after_on_toast: 'Jingle after the time on.',
+      time_after_off_toast: 'Jingle after the time off.',
+      time_next_file: 'Next announcement: {t} · file {f}',
+      time_next_tts: 'Next announcement: {t} · TTS voice',
+      radio_folders: 'Radio folders and files',
+      pick_folder: 'Pick folder…',
+      pick_track: 'Pick jingle…',
+      clear: 'Clear',
+      close: 'Close',
+      use_folder: 'Use this folder',
+      pick_music_title: 'Random-pick music folder',
+      pick_jingle_title: 'Jingles folder',
+      pick_hour_title: 'Hour files folder',
+      pick_hora_title: 'Time jingle',
+      picker_no_results: 'No folder or song found.',
+      music_folder: 'Music folder (random pick)',
+      music_folder_hint: 'Only the MP3 files in this folder (subfolders included) take part in the random pick: jingles, effects and the rest stay out. DJ mode, search and manual add keep using the whole library.',
+      music_folder_none: 'Whole library',
+      music_folder_val: '{folder} · {n} MP3 in the random pool',
+      music_folder_saved: 'Music folder saved ({n} MP3 in the random pool).',
+      music_folder_bad: 'Folder not found in the library.',
+      hour_folder: 'Hour files folder',
+      hour_folder_hint: 'Files HH_MM.wav or HH_MM.mp3 (e.g. 14_00.wav): when the file for that time exists the hour plays from it and TTS is not used. Without the file, the app speaks through the device TTS.',
+      hour_folder_none: 'None (uses TTS)',
+      hour_folder_val: '{folder} · {n} file(s)',
+      hour_folder_saved: 'Hour files folder saved.',
+      jingle_hora: 'Time jingle',
+      jingle_hora_hint: 'Plays right after the spoken time. With "Jingle after the time" on, the app picks a random one from the jingles folder instead.',
+      jingle_hora_none: 'None',
+      jingle_hora_saved: 'Time jingle saved.',
+      jingle_hora_bad: 'Song not found.',
       jingle_folder: 'Jingles folder',
       jingle_folder_ph: 'e.g. Vinhetas',
       jingle_folder_save: 'Save',
-      jingle_folder_hint: 'Library folder holding the good morning, good afternoon and good evening jingles (subfolders included).',
+      jingle_folder_hint: 'Library folder holding the good morning, good afternoon and good evening jingles and the source of the "Jingle after the time" draw (subfolders included).',
+      jingle_folder_none: 'None',
+      jingle_folder_val: '{folder} · {n} jingle(s)',
       jingle_folder_saved: 'Jingles folder saved.',
       jingle_folder_bad: 'Folder not found in the library.',
       vin_dia: 'Good morning',
@@ -415,6 +489,8 @@
   function renderState() {
     if (!state) return;
     syncTabs();
+    var verEl = $('appVer');
+    if (verEl) verEl.textContent = state.version ? '· v' + state.version : '';
     var cur = state.current;
     var q = state.queue || [];
 
@@ -500,23 +576,88 @@
     }
     if (tinfo) {
       if (tm.enabled) {
-        tinfo.textContent = tm.ttsUnavailable ? t('time_no_tts') : t('time_next', { t: tm.next || '—' });
+        if (tm.nextSource === 'folder') {
+          tinfo.textContent = t('time_next_file', { t: tm.next || '—', f: tm.nextFile || '' });
+        } else if (tm.nextSource === 'tts' && tm.ttsUnavailable) {
+          tinfo.textContent = t('time_no_tts');
+        } else if (tm.nextSource === 'tts_cache') {
+          tinfo.textContent = t('time_next', { t: tm.next || '—' });
+        } else {
+          tinfo.textContent = t('time_next_tts', { t: tm.next || '—' });
+        }
       } else {
         tinfo.textContent = '';
       }
     }
-    // vinhetas (bom dia / boa tarde / boa noite) e pasta de vinhetas
+    var ja = $('jingleAfter');
+    if (ja && document.activeElement !== ja) ja.checked = !!tm.jingleAfter;
+    var jai = $('jingleAfterInfo');
+    if (jai) {
+      if (tm.jingleAfter) {
+        jai.textContent = (tm.afterCandidates || 0) > 0
+          ? t('time_after_info', { n: tm.afterCandidates })
+          : t('time_after_none');
+      } else {
+        jai.textContent = '';
+      }
+    }
+    // vinhetas (bom dia / boa tarde / boa noite) e pastas/arquivos da radio
     var vv = tm.vinhetas || {};
     var vopts = vv.options || [];
     syncVinSelect('vinDia', vv.dia, vopts);
     syncVinSelect('vinTarde', vv.tarde, vopts);
     syncVinSelect('vinNoite', vv.noite, vopts);
-    var jf = $('jingleFolder');
-    if (jf && document.activeElement !== jf) jf.value = tm.jingleFolder || '';
+    setPickVal('musicFolderVal', state.musicFolder || '',
+      state.musicFolder
+        ? t('music_folder_val', { folder: folderLabel(state.musicFolder), n: state.randomPool || 0 })
+        : t('music_folder_none'),
+      !state.musicFolder);
+    setPickVal('jingleFolderVal', tm.jingleFolder || '',
+      tm.jingleFolder
+        ? t('jingle_folder_val', { folder: folderLabel(tm.jingleFolder), n: tm.afterCandidates || 0 })
+        : t('jingle_folder_none'),
+      !tm.jingleFolder);
+    setPickVal('hourFolderVal', tm.hourFolder || '',
+      tm.hourFolder
+        ? t('hour_folder_val', { folder: folderLabel(tm.hourFolder), n: tm.hourFiles || 0 })
+        : t('hour_folder_none'),
+      !tm.hourFolder);
+    setPickVal('jingleHoraVal', tm.jingleHora || '',
+      tm.jingleHora ? shortTrackName(tm.jingleHora) : t('jingle_hora_none'),
+      !tm.jingleHora);
     var skipBtn = $('skipBtn');
     if (skipBtn && !skipBtn.classList.contains('busy')) skipBtn.disabled = !cur;
 
     syncVolume(state);
+  }
+
+  function setPickVal(id, value, label, none) {
+    var el = $(id);
+    if (!el) return;
+    el.textContent = label;
+    el.classList.toggle('none', !!none);
+    el.setAttribute('data-value', value || '');
+  }
+
+  function folderLabel(id) {
+    var s = String(id || '');
+    if (!s) return '';
+    var i = s.indexOf('/');
+    if (i < 0) return rootLabel(s);
+    return rootLabel(s.substring(0, i)) + ' / ' + s.substring(i + 1);
+  }
+
+  function shortTrackName(id) {
+    var s = String(id || '');
+    var slash = s.lastIndexOf('/');
+    var base = slash < 0 ? s : s.substring(slash + 1);
+    return base.replace(/\.mp3$/i, '');
+  }
+
+  function folderOfTrack(id) {
+    var s = String(id || '');
+    var slash = s.lastIndexOf('/');
+    return slash < 0 ? '' : s.substring(0, slash);
   }
 
   // ------------------------------------------------- volume e "tocar agora"
@@ -604,77 +745,243 @@
       .catch(function () { toast(t('no_conn')); });
   }
 
-  function saveJingleFolder() {
-    var inp = $('jingleFolder');
-    if (!inp) return;
-    var val = (inp.value || '').trim();
-    api('/api/time', {
+  // ------------------------------------- pastas/arquivos da radio (v0.10.0)
+  function postJson(path, body, onOk, onErr) {
+    api(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ jingleFolder: val })
+      body: JSON.stringify(body)
     })
       .then(function (r) { return r.json(); })
       .then(function (j) {
-        if (j && j.ok) {
-          toast(t('jingle_folder_saved'));
-          inp.blur();
-          loadState();
-          loadJingleFolders();
-        } else if (j && j.error === 'bad_folder') {
-          toast(t('jingle_folder_bad'));
-        } else {
-          toast(t('no_conn'));
-        }
+        if (j && j.ok) onOk(j);
+        else onErr(j);
+        loadState();
       })
       .catch(function () { toast(t('no_conn')); });
   }
 
-  /** Sugestoes de pastas (datalist) para o campo da pasta de vinhetas. */
-  var jingleFoldersLoaded = false;
-  function loadJingleFolders() {
-    if (jingleFoldersLoaded) return;
-    var dl = $('jingleFolderList');
-    if (!dl) return;
-    jingleFoldersLoaded = true;
-    var add = [];
-    api('/api/browse?path=', { cache: 'no-store' })
+  function saveMusicFolder(val) {
+    postJson('/api/settings', { musicFolder: val || '' }, function (j) {
+      toast(t('music_folder_saved', { n: j.randomPool || 0 }));
+    }, function () {
+      toast(t('music_folder_bad'));
+    });
+  }
+
+  function saveJingleFolder(val) {
+    postJson('/api/time', { jingleFolder: val || '' }, function () {
+      toast(t('jingle_folder_saved'));
+    }, function (j) {
+      toast(j && j.error === 'bad_folder' ? t('jingle_folder_bad') : t('no_conn'));
+    });
+  }
+
+  function saveHourFolder(val) {
+    postJson('/api/time', { hourFolder: val || '' }, function () {
+      toast(t('hour_folder_saved'));
+    }, function (j) {
+      toast(j && j.error === 'bad_folder' ? t('music_folder_bad') : t('no_conn'));
+    });
+  }
+
+  function saveJingleHora(val) {
+    postJson('/api/time', { jingleHora: val || '' }, function () {
+      toast(t('jingle_hora_saved'));
+    }, function (j) {
+      toast(j && j.error === 'bad_track' ? t('jingle_hora_bad') : t('no_conn'));
+    });
+  }
+
+  function saveJingleAfter(on) {
+    postJson('/api/time', { jingleAfter: !!on }, function () {
+      toast(t(on ? 'time_after_on_toast' : 'time_after_off_toast'));
+    }, function () {
+      toast(t('no_conn'));
+    });
+  }
+
+  // ---- seletor de pastas/arquivos no mesmo layout do navegador da playlist
+  var picker = null;
+  var pickerSeq = 0;
+  var pickerSearchSeq = 0;
+  var pickerSearchTimer = 0;
+  var pickerResults = [];
+
+  function openPicker(opts) {
+    picker = {
+      mode: opts.mode || 'folder',
+      onUse: opts.onUse,
+      onClear: opts.onClear || null,
+      path: opts.start || '',
+      data: null,
+      title: opts.title || ''
+    };
+    pickerResults = [];
+    $('pickerTitle').textContent = opts.title || '';
+    $('pickerSearch').value = '';
+    $('pickerUse').hidden = picker.mode !== 'folder';
+    $('pickerClear').hidden = !picker.onClear;
+    $('pickerOverlay').hidden = false;
+    pickerLoad(picker.path);
+  }
+
+  function closePicker() {
+    picker = null;
+    pickerResults = [];
+    var ov = $('pickerOverlay');
+    if (ov) ov.hidden = true;
+    var s = $('pickerSearch');
+    if (s) s.value = '';
+  }
+
+  function pickerCrumbs(path) {
+    var c = $('pickerCrumbs');
+    if (!c) return;
+    if (!path) {
+      c.innerHTML = '<span class="here">' + esc(t('library')) + '</span>';
+      return;
+    }
+    var parts = path.split('/');
+    var html = '<button type="button" data-pcrumb="">' + esc(t('library')) + '</button>';
+    var acc = '';
+    for (var i = 0; i < parts.length; i++) {
+      acc = i === 0 ? parts[0] : acc + '/' + parts[i];
+      html += '<span class="sep">›</span>';
+      var label = i === 0 ? rootLabel(parts[0]) : parts[i];
+      if (i === parts.length - 1) html += '<span class="here">' + esc(label) + '</span>';
+      else html += '<button type="button" data-pcrumb="' + esc(acc) + '">' + esc(label) + '</button>';
+    }
+    c.innerHTML = html;
+  }
+
+  function pickerLoad(path, keepQuery) {
+    if (!picker) return;
+    picker.path = path || '';
+    pickerResults = [];
+    var seq = ++pickerSeq;
+    if (keepQuery !== true) $('pickerSearch').value = '';
+    $('pickerList').innerHTML = '<p class="empty"><span class="spinner"></span> ' + esc(t('loading')) + '</p>';
+    pickerCrumbs(picker.path);
+    api('/api/browse?path=' + encodeURIComponent(picker.path), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (j) {
-        var roots = (j && j.folders) || [];
-        var chain = [];
-        for (var i = 0; i < roots.length; i++) chain.push(roots[i].path);
-        return chain.reduce(function (p, rootPath) {
-          return p.then(function () {
-            return api('/api/browse?path=' + encodeURIComponent(rootPath), { cache: 'no-store' })
-              .then(function (r) { return r.json(); })
-              .then(function (sub) {
-                var fs = (sub && sub.folders) || [];
-                for (var k = 0; k < fs.length; k++) add.push(fs[k].path);
-                // um nivel a mais (ex.: Musicas/Vinhetas)
-                var inner = fs.slice(0, 40).map(function (f) {
-                  return api('/api/browse?path=' + encodeURIComponent(f.path), { cache: 'no-store' })
-                    .then(function (r) { return r.json(); })
-                    .then(function (s2) {
-                      var f2 = (s2 && s2.folders) || [];
-                      for (var m = 0; m < f2.length; m++) add.push(f2[m].path);
-                    })
-                    .catch(function () { });
-                });
-                return Promise.all(inner);
-              })
-              .catch(function () { });
-          });
-        }, Promise.resolve());
+        if (!picker || seq !== pickerSeq) return;
+        if (j.error) {
+          $('pickerList').innerHTML = '<p class="empty">' + esc(j.error) + '</p>';
+          return;
+        }
+        picker.data = j;
+        pickerRender();
       })
-      .then(function () {
-        var uniq = [];
-        for (var i = 0; i < add.length; i++) if (uniq.indexOf(add[i]) < 0) uniq.push(add[i]);
-        uniq.sort();
-        var html = '';
-        for (var k = 0; k < uniq.length; k++) html += '<option value="' + esc(uniq[k]) + '"></option>';
-        dl.innerHTML = html;
+      .catch(function () {
+        if (picker && seq === pickerSeq) {
+          $('pickerList').innerHTML = '<p class="empty">' + esc(t('error_open')) + '</p>';
+        }
+      });
+  }
+
+  function pickerFolderHtml(f, sub) {
+    return '<div class="row folder" role="button" tabindex="0" data-pfolder="' + esc(f.path) + '">'
+      + '<span class="ico">📁</span>'
+      + '<span class="name">' + esc(f.name) + '<small>' + esc(sub) + ' · ' + (f.count || 0) + ' MP3'
+      + (f.wav ? ' · ' + f.wav + ' WAV' : '') + (f.root ? t('root_tag') : '') + '</small></span>'
+      + '<span class="arrow">›</span></div>';
+  }
+
+  function pickerTrackHtml(tr) {
+    if (picker && picker.mode === 'track') {
+      return '<div class="row track" role="button" tabindex="0" data-ptrack="' + esc(tr.id) + '">'
+        + '<span class="ico">🎵</span>'
+        + '<span class="name">' + esc(tr.title)
+        + (tr.folder ? '<small>' + esc(tr.folder) + '</small>' : '') + '</span>'
+        + '<span class="arrow">›</span></div>';
+    }
+    return '<div class="row track">'
+      + '<span class="ico">🎵</span>'
+      + '<span class="name">' + esc(tr.title)
+      + (tr.folder ? '<small>' + esc(tr.folder) + '</small>' : '') + '</span></div>';
+  }
+
+  function pickerRender() {
+    var box = $('pickerList');
+    if (!picker) return;
+    var folders = (picker.data && picker.data.folders) || [];
+    var tracks = (picker.data && picker.data.tracks) || [];
+    var html = '';
+    if (folders.length) {
+      html += '<div class="sec-title">' + esc(t('folders')) + '</div>';
+      for (var i = 0; i < folders.length; i++) {
+        html += pickerFolderHtml(folders[i], folders[i].root ? t('library') : '');
+      }
+    }
+    if (tracks.length) {
+      html += '<div class="sec-title">' + esc(t('tracks')) + '</div>';
+      for (var k = 0; k < tracks.length; k++) html += pickerTrackHtml(tracks[k]);
+    }
+    if (!html) html = '<p class="empty">' + esc(t('empty_folder')) + '</p>';
+    box.innerHTML = html;
+  }
+
+  function pickerRenderSearch() {
+    var box = $('pickerList');
+    if (!picker) return;
+    var folders = [], tracks = [];
+    for (var i = 0; i < pickerResults.length; i++) {
+      var it = pickerResults[i];
+      if (it.kind === 'folder') folders.push(it);
+      else if (picker.mode === 'track') tracks.push(it);
+    }
+    var html = '';
+    if (folders.length) {
+      html += '<div class="sec-title">' + esc(t('folders_found')) + '</div>';
+      for (var a = 0; a < folders.length; a++) {
+        var f = folders[a].folder;
+        html += pickerFolderHtml(f, f.path.replace(/^[^\/]+\//, ''));
+      }
+    }
+    if (tracks.length) {
+      html += '<div class="sec-title">' + esc(t('tracks_found')) + '</div>';
+      for (var b = 0; b < tracks.length; b++) html += pickerTrackHtml(tracks[b].track);
+    }
+    if (!html) html = '<p class="empty">' + esc(t('picker_no_results')) + '</p>';
+    box.innerHTML = html;
+  }
+
+  function pickerDoSearch(q) {
+    if (!picker) return;
+    var seq = ++pickerSearchSeq;
+    $('pickerCrumbs').innerHTML = '<span class="here">' + esc(t('results')) + '</span>';
+    $('pickerList').innerHTML = '<p class="empty"><span class="spinner"></span> ' + esc(t('searching')) + '</p>';
+    api('/api/search?q=' + encodeURIComponent(q), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!picker || seq !== pickerSearchSeq) return;
+        pickerResults = [];
+        var fs = j.folders || [], ts = j.tracks || [];
+        for (var i = 0; i < fs.length; i++) pickerResults.push({ kind: 'folder', folder: fs[i] });
+        for (var k = 0; k < ts.length; k++) pickerResults.push({ kind: 'track', track: ts[k] });
+        pickerRenderSearch();
       })
-      .catch(function () { jingleFoldersLoaded = false; });
+      .catch(function () {
+        if (picker && seq === pickerSearchSeq) {
+          $('pickerList').innerHTML = '<p class="empty">' + esc(t('error_search')) + '</p>';
+        }
+      });
+  }
+
+  function pickerChooseTrack(id) {
+    if (!picker || picker.mode !== 'track' || !picker.onUse) return;
+    var cb = picker.onUse;
+    closePicker();
+    cb(id);
+  }
+
+  function pickerPickFolder(path) {
+    if (!picker || picker.mode !== 'folder' || !picker.onUse) return;
+    var cb = picker.onUse;
+    closePicker();
+    cb(path || '');
   }
 
   // ---------------------------------------------------------------- browse
@@ -727,7 +1034,8 @@
     var html = '<div class="row folder" role="button" tabindex="0" data-folder="' + esc(f.path) + '">'
       + '<span class="ico">📁</span>'
       + '<span class="name">' + esc(f.name) + '<small>' + esc(sub)
-      + ' · ' + (f.count || 0) + ' MP3' + (f.root ? t('root_tag') : '') + '</small></span>'
+      + ' · ' + (f.count || 0) + ' MP3' + (f.wav ? ' · ' + f.wav + ' WAV' : '')
+      + (f.root ? t('root_tag') : '') + '</small></span>'
       + '<span class="arrow">›</span></div>';
     return html;
   }
@@ -987,7 +1295,6 @@
     $('tabDj').classList.toggle('active', djTab);
     if (djTab) {
       loadDjList();
-      loadJingleFolders();
     }
   }
 
@@ -1205,6 +1512,28 @@
 
   // ---------------------------------------------------------------- eventos
   document.addEventListener('click', function (ev) {
+    // seletor de pastas/arquivos (v0.10.0)
+    if (picker) {
+      var pFolderRow = ev.target.closest('[data-pfolder]');
+      if (pFolderRow) {
+        pickerLoad(pFolderRow.getAttribute('data-pfolder'));
+        return;
+      }
+      var pTrackRow = ev.target.closest('[data-ptrack]');
+      if (pTrackRow) {
+        pickerChooseTrack(pTrackRow.getAttribute('data-ptrack'));
+        return;
+      }
+      var pCrumb = ev.target.closest('#pickerCrumbs button[data-pcrumb]');
+      if (pCrumb) {
+        pickerLoad(pCrumb.getAttribute('data-pcrumb'));
+        return;
+      }
+      if (ev.target === $('pickerOverlay')) {
+        closePicker();
+        return;
+      }
+    }
     var addBtn = ev.target.closest('[data-add]');
     if (addBtn) {
       addTrack(addBtn.getAttribute('data-add'), addBtn);
@@ -1303,7 +1632,26 @@
   });
 
   document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && picker) {
+      ev.preventDefault();
+      closePicker();
+      return;
+    }
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    if (picker) {
+      var pFolderRow = ev.target.closest && ev.target.closest('[data-pfolder]');
+      if (pFolderRow) {
+        ev.preventDefault();
+        pickerLoad(pFolderRow.getAttribute('data-pfolder'));
+        return;
+      }
+      var pTrackRow = ev.target.closest && ev.target.closest('[data-ptrack]');
+      if (pTrackRow) {
+        ev.preventDefault();
+        pickerChooseTrack(pTrackRow.getAttribute('data-ptrack'));
+        return;
+      }
+    }
     var folderRow = ev.target.closest && ev.target.closest('[data-folder]');
     if (folderRow) {
       ev.preventDefault();
@@ -1406,17 +1754,73 @@
   if (vinTarde) vinTarde.addEventListener('change', function () { saveVinheta('tarde'); });
   var vinNoite = $('vinNoite');
   if (vinNoite) vinNoite.addEventListener('change', function () { saveVinheta('noite'); });
-  var jfSave = $('jingleFolderSave');
-  if (jfSave) jfSave.addEventListener('click', saveJingleFolder);
-  var jfInput = $('jingleFolder');
-  if (jfInput) {
-    jfInput.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter') {
-        ev.preventDefault();
-        saveJingleFolder();
-      }
+  var jAfter = $('jingleAfter');
+  if (jAfter) jAfter.addEventListener('change', function () { saveJingleAfter(jAfter.checked); });
+  var mfPick = $('musicFolderPick');
+  if (mfPick) mfPick.addEventListener('click', function () {
+    openPicker({
+      mode: 'folder',
+      title: t('pick_music_title'),
+      start: (state && state.musicFolder) || '',
+      onUse: saveMusicFolder,
+      onClear: function () { saveMusicFolder(''); }
     });
-  }
+  });
+  var jfPick = $('jingleFolderPick');
+  if (jfPick) jfPick.addEventListener('click', function () {
+    var tm = (state && state.time) || {};
+    openPicker({
+      mode: 'folder',
+      title: t('pick_jingle_title'),
+      start: tm.jingleFolder || '',
+      onUse: saveJingleFolder,
+      onClear: function () { saveJingleFolder(''); }
+    });
+  });
+  var hfPick = $('hourFolderPick');
+  if (hfPick) hfPick.addEventListener('click', function () {
+    var tm = (state && state.time) || {};
+    openPicker({
+      mode: 'folder',
+      title: t('pick_hour_title'),
+      start: tm.hourFolder || '',
+      onUse: saveHourFolder,
+      onClear: function () { saveHourFolder(''); }
+    });
+  });
+  var jhPick = $('jingleHoraPick');
+  if (jhPick) jhPick.addEventListener('click', function () {
+    var tm = (state && state.time) || {};
+    openPicker({
+      mode: 'track',
+      title: t('pick_hora_title'),
+      start: folderOfTrack(tm.jingleHora) || tm.jingleFolder || '',
+      onUse: saveJingleHora
+    });
+  });
+  var jhClear = $('jingleHoraClear');
+  if (jhClear) jhClear.addEventListener('click', function () { saveJingleHora(''); });
+  var pUse = $('pickerUse');
+  if (pUse) pUse.addEventListener('click', function () { if (picker) pickerPickFolder(picker.path); });
+  var pClose = $('pickerClose');
+  if (pClose) pClose.addEventListener('click', closePicker);
+  var pClear = $('pickerClear');
+  if (pClear) pClear.addEventListener('click', function () {
+    if (!picker || !picker.onClear) return;
+    var cb = picker.onClear;
+    closePicker();
+    cb();
+  });
+  var pSearch = $('pickerSearch');
+  if (pSearch) pSearch.addEventListener('input', function () {
+    var q = pSearch.value.trim();
+    clearTimeout(pickerSearchTimer);
+    if (q.length < 2) {
+      if (picker) pickerLoad(picker.path, true);
+      return;
+    }
+    pickerSearchTimer = setTimeout(function () { pickerDoSearch(q); }, 250);
+  });
 
   // ---- abas e eventos do modo DJ
   $('tabRadio').addEventListener('click', function () { switchTab('radio'); });

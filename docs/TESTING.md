@@ -1,4 +1,4 @@
-# Testing evidence — LRF (v0.1.0 / v0.2.0)
+# Testing evidence — LRF (v0.1.0 – v0.10.0)
 
 Test environment: Android TV 11 emulator (API 30, x86, 1920×1080, density
 320), `-gpu swiftshader_indirect`; debug build for the v0.1.0 runs and the
@@ -539,7 +539,7 @@ hora: arquivo gerado 2342_pt.wav (167492 B, pt_BR, pitch=1.0899999, rate=1.04) t
   playlist item rendered `Teste 3 - DJ LRFun` with the `sorteio` badge;
   toast `Sorteio adicionado à playlist: Teste 3 - DJ LRFun` appeared when the
   pick was inserted; i18n pt/en key parity 106/106.
-- Final release installed on the TV Box (`192.168.68.70`, Android 13) over
+- Final release installed on the TV Box (`192.0.2.70`, Android 13) over
   the previous release (same signing key) and verified playing.
 
 ## 20. v0.9.1 — web DJ tab controls, start-only playlists, punctual playlists
@@ -587,5 +587,77 @@ hora: arquivo gerado 2342_pt.wav (167492 B, pt_BR, pitch=1.0899999, rate=1.04) t
   Bom dia/Boa tarde/Boa noite selected) and added
   `09-web-dj-editor.png` (Edit playlist: Name + Start only, folder browser
   with Added disabled tracks and Playlist songs).
-- Final release installed on the TV Box (`192.168.68.70`, Android 13) over
+- Final release installed on the TV Box (`192.0.2.70`, Android 13) over
   0.9.0 (same signing key) and verified playing.
+
+## 21. v0.10.0 — random-pick music folder, hour files, jingle after the hour, folder pickers
+
+- Build 0.10.0 (versionCode 14). Signed release installed on the Android TV 11
+  emulator (API 30, pt-BR, MediaStore mode) over 0.7.2 with the same release
+  key. Test library: `Musicas/anos 80` (3 MP3), `Musicas/MPB` (2), `Efeitos`
+  (3), `Vinhetas` (Bom dia, Boa tarde, Boa noite, Neutras 1–3, Hora
+  Certa/Hora certa = 7), `Horarios` (HH_MM.wav/.mp3 files for the test
+  minutes), `HorasWav` (only `15_40.wav`) — 18 MP3 in the library + WAVs.
+- **Music folder for the random pick** (`POST /api/settings`):
+  - `{"musicFolder":"internal/NaoExiste"}` → `{"ok":false,"error":"bad_folder"}`;
+  - `{"musicFolder":"internal/Musicas/anos 80"}` → `{"ok":true,"randomPool":3}`,
+    state `musicFolder=internal/Musicas/anos 80`, `randomPool=3`;
+  - four `POST /api/skip` in a row played only `Musicas/anos 80/track_10/11/12`
+    (log `skip: fila vazia, sorteio adicionado a playlist:
+    internal/Musicas/anos 80/track_12.mp3`); `GET /api/search?q=vinheta` still
+    returned 10 tracks / 3 folders (search and DJ mode keep the whole library);
+  - `{"musicFolder":"internal/Musicas"}` → `randomPool=5` (includes subfolders).
+- **Hour files folder** (`POST /api/time {"hourFolder":"internal/Horarios"}` →
+  `hourFiles: 13`, `nextSource: folder`):
+  - 15:19:45 pre-load log `hora: pre-carregado slot 15:20 (vinheta antes=nenhuma,
+    hora=arquivo da pasta 15_20.wav, vinheta depois="Vinheta neutra 1")`;
+  - 15:20:00.142 `hora: anunciando 15:20 ... (musica em 15%, hora e vinheta em
+    80%)`; `hora: tocando hora 15_20.wav (2792 ms; ganho 1.04 = 0.4 dB;
+    enhancer 37 mB; volume 80%)`; `hora: tocando vinheta depois "Vinheta
+    neutra 1" (8072 ms ... volume 80%)`; 15:20:11.070 `aviso 15:20 concluido;
+    pre-carregando o proximo (15:21)` → `pre-carregado slot 15:21 (... hora=
+    arquivo da pasta 15_21.mp3, vinheta depois="Bom dia")`. No TTS file was
+    generated for either slot (TTS was never initialized).
+  - MP3 hour file also works: 15:21 played `15_21.mp3` with the fixed `Hora
+    certa` jingle after turning **Jingle after the time** off.
+  - Greeting jingle + hour file + random after jingle at 15:24: `vinheta
+    antes="Boa tarde"` → `15_24.wav` → `Hora certa` (random from the 7
+    candidates excluding the one just played); `LRF-Player: duck ligado: musica
+    em 15%` at 15:24:00.445 and `duck desligado: musica em 100%` at 15:24:09.362.
+- **TTS fallback** (`hourFolder=internal/Efeitos`, no HH_MM files):
+  - 15:21:45 `arquivo TTS gerado 1522_pt.wav (217724 B, pt_BR, pitch=1.17,
+    rate=1.12) texto="Boa tarde! São 3 horas e 22 minutos!"` (15 s pre-load),
+    played at 15:22:00 (4535 ms, volume 80%) + fixed `Hora certa` jingle;
+    15:22:07 next slot generated right after the announcement ended
+    (`1523_pt.wav`).
+  - With a greeting jingle configured (`vinhetas.tarde = Boa tarde`), the TTS
+    phrase is hours-only (`1523_pt_h.wav`, `texto="São 3 horas e 23 minutos!"`);
+    chain: `Boa tarde` (3344 ms) → `1523_pt_h.wav` (3235 ms).
+- **Pure-WAV folders** (`HorasWav` with only `15_40.wav`): `/api/browse?path=
+  internal` lists `('HorasWav', 0, 1)` (0 MP3 · 1 WAV) and `POST /api/time
+  {"hourFolder":"internal/HorasWav"}` returned `ok:true, hourFiles:1`.
+- **Web client**: footer shows `· v0.10.0` (desktop/mobile/TV); DJ tab card
+  "Radio, voice, jingles and volume" shows all pickers; picker flow tested in
+  the browser: opened music folder picker at `Musicas/anos 80`, crumb to
+  `Musicas`, selected `MPB` → toast "Pasta de músicas salva (2 MP3 no sorteio).",
+  state `musicFolder=internal/Musicas/MPB`, `randomPool=2`; jingle picker
+  (track mode) searched `vinheta` and picked `Vinheta neutra 2` → toast
+  "Vinheta da hora certa salva."; toggle off/on → toasts and state; hour folder
+  picker at `internal/Horarios`; search box returns folders + songs. i18n
+  pt-BR/en parity 155/155 (`node --check` ok).
+- **Responsiveness**: 320, 360, 375, 420, 768, 1280, 1920 px — Radio tab, DJ
+  tab and open picker: `scrollWidth == innerWidth` at every width.
+- **Screenshots** regenerated in English (emulator en-US, documentation IP
+  `192.0.2.10` via `public_url`, demo playlist "Friday Night Rock" + track with
+  DJ Ana): `03-main-tv.png`, `04-web-desktop.png`, `05-web-mobile.png`,
+  `08-web-dj.png`, `09-web-dj-editor.png` and new `10-web-folder-picker.png`.
+- **Release artifacts**: `apk/LRF-v0.10.0-release.apk` (644,691 B, sha256
+  `c317c67c...7212f`, apksigner cert `53:ca:4e:10...f8e9`),
+  `apk/LRF-v0.10.0-debug.apk` (783,333 B, sha256 `75624579...0ea4`) and
+  `apk/SHA256SUMS`.
+- **TV Box TX9** (192.0.2.70, Android 13): `adb install -r` over 0.9.1
+  (same key); `/api/state` showed `version 0.10.0`, 228 tracks (allfiles:
+  `Musicas` 222 + `Vinhetas` 6); `POST /api/settings {"musicFolder":
+  "internal/Musicas"}` → `randomPool 222`; a skip played
+  `internal/Musicas/Rock 70 80 90/track_15.mp3`; the TV screen shows
+  `LRF — Local Radio Fun · v0.10.0` and `http://192.0.2.70:8090`.

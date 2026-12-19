@@ -13,7 +13,7 @@ one-click developer mode and one-click static IP — designed for a device
 connected to a low-power FM transmitter.
 
 [![Android](https://img.shields.io/badge/Android-5.0%2B-3DDC84?logo=android&logoColor=white)](#requirements)
-[![Version](https://img.shields.io/badge/version-0.9.1-FFB020)](#download)
+[![Version](https://img.shields.io/badge/version-0.10.0-FFB020)](#download)
 [![APK size](https://img.shields.io/badge/APK-~0.6%20MB-FFB020)](#download)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Author](https://img.shields.io/badge/author-Paulo%20S.%20Durço-FFB020)](https://github.com/psdurco)
@@ -64,7 +64,8 @@ local player and web playlist instead.
    — any folder name works).
 5. **Web client served by the APK** — HTML5 + CSS3 + JavaScript, no external
    libraries, fully offline. Card order: **Add music**, **Now playing**,
-   **Playlist**; plus the **DJ** tab when DJ mode is enabled.
+   **Playlist**; plus the **DJ** tab when DJ mode is enabled. The footer shows
+   the app version (`v0.10.0`) together with the project credits.
 6. **Dj name and queue** — the visitor types a name (saved in the browser);
    every queued song carries the DJ name (`<song> - DJ <name>`). Songs are
    appended to the FIFO queue; the playlist has **no removal** (each song
@@ -81,7 +82,11 @@ local player and web playlist instead.
    playlist 30 seconds before the end, so the playlist always shows the next
    song before it starts (web client shows a `sorteio` / `random pick` badge
    and a toast). A **skip** (`>>`) button on the web jumps to the next song or
-   starts a random pick when the queue is empty.
+   starts a random pick when the queue is empty. The random draw can be
+   **restricted to one library folder** (web DJ tab → **Music folder (random
+   pick)**, `POST /api/settings {"musicFolder":...}`): jingles, effects and
+   any other folder stay out of the draw, while search, DJ mode and manual
+   **+ Add** keep using the whole library.
 9. **Persistent playlists and playback resume** — DJ playlists are stored in
    the app's private storage; the current song, its position and the queue are
    checkpointed continuously. After an APK restart or a TV Box/Android reboot,
@@ -93,20 +98,33 @@ local player and web playlist instead.
     interrupts whatever is playing (including another scheduled playlist) by
     inserting its songs into the queue, and ends when its own songs finish.
     When no playlist is scheduled, the radio follows random mode. The web DJ
-    tab also holds the device volume slider, the spoken-time controls, the
-    jingles folder setting and the morning/afternoon/evening jingle pickers.
+    tab also holds the **Radio, voice, jingles and volume** card: device
+    volume slider, spoken-time controls, the folder/file pickers (music
+    folder for the random pick, jingles folder, hour files folder, time
+    jingle — all using the same folder-browsing layout as the playlist
+    search) and the morning/afternoon/evening jingle pickers.
     The playlist editor lists the library **folders** (music, jingles,
     effects), supports search, and a selected track becomes **disabled
     ("Added")** so it cannot be repeated in the same playlist; removing it
     makes it selectable again.
 11. **Spoken time** — optional announcements every 1–120 minutes (presets
     10/15/30/60 min), configured in the web **DJ mode** tab (checkbox,
-    interval, jingles folder and one MP3 jingle for good morning / good
-    afternoon / good evening). It speaks over the music (music ducked to 8%,
-    voice boosted), follows the device timezone and locale, uses a friendly
-    greeting with lively pitch/rate variation, and with a jingle set plays the
-    jingle first and speaks only the hours. Requires a local TTS engine on the
-    device (eSpeak NG works offline; setup below).
+    interval, hour files folder, jingles folder, time jingle and the
+    **Jingle after the time** toggle). **Hour files first**: if the configured
+    hour files folder contains `HH_MM.wav` or `HH_MM.mp3` (e.g. `14_00.wav`)
+    for that slot, that file is played and **no TTS is used**; only when the
+    file does not exist LRF falls back to the device TTS engine (initialized
+    on demand), following the device timezone and locale with a friendly
+    greeting and lively pitch/rate variation. The announcement is mixed on
+    top of the music: **music ducked to 15%**, **hour file / TTS / jingles at
+    80%**, with fades. The hour file, the before jingle and the after jingle
+    are **pre-loaded in their own players** (15 s before the slot and again
+    as soon as the previous announcement ends), so the radio never goes
+    silent; each part plays in sequence: optional greeting jingle (morning /
+    afternoon / evening) → hour file or TTS → optional **jingle after the
+    time** (a random jingle from the jingles folder when the toggle is on,
+    or the fixed **Time jingle** otherwise). Requires a local TTS engine
+    only when hour files are missing (eSpeak NG works offline; setup below).
 12. **Uniform loudness** — `VolumeNormalizer` measures the RMS level of each
     MP3/WAV and brings music, jingles and TTS voice to the same target
     (-16 dBFS), using pre-gain and `LoudnessEnhancer` when a boost is needed.
@@ -137,9 +155,13 @@ local player and web playlist instead.
 |---|---|
 | ![Main screen](docs/screenshots/03-main-tv.png) | ![Web interface](docs/screenshots/04-web-desktop.png) |
 
-| DJ mode: playlists, voice, jingles and volume | DJ playlist editor (start only, folders, Added) |
+| DJ mode: playlists, radio, voice, jingles and volume | DJ playlist editor (start only, folders, Added) |
 |---|---|
 | ![DJ mode](docs/screenshots/08-web-dj.png) | ![DJ playlist editor](docs/screenshots/09-web-dj-editor.png) |
+
+| Folder/file picker (same flow as the playlist search) |
+|---|
+| ![Folder picker](docs/screenshots/10-web-folder-picker.png) |
 
 | Settings (login, jingles, DJ mode) | Settings tools (developer mode, Fix IP) |
 |---|---|
@@ -217,15 +239,24 @@ local player and web playlist instead.
   song. Import/export use plain text; save/import deduplicate by library id.
   `.txt` with `nome:`/`name:`, `inicio:`/`start:` and one track per line
   (legacy `fim:`/`end:` lines are ignored).
-- **Time announcer**: `TextToSpeech.synthesizeToFile` (system engine, device
-  locale/timezone) writes small WAV slots under `files/time/` and reuses them.
-  Greeting by period of day; pitch/rate vary gently by period and slot; in
-  Portuguese uses Brazilian 12-hour spoken style ("São 11 horas e 7 minutos").
-  Optional greeting jingle per period (morning 5–11, afternoon 12–17, evening
-  18–4) is played first, then the voice speaks only the hours. The voice plays
-  on its own `MediaPlayer` with fade-in/out, +10 dB `LoudnessEnhancer`, while
-  `PlaybackEngine.setDucked` drops the music to 8%. Graceful fallback when no
-  TTS engine/language exists (`ttsUnavailable` in `/api/state`).
+- **Time announcer**: hour source is an **hour files folder**: `HH_MM.wav` or
+  `HH_MM.mp3` (e.g. `14_00.wav`) is loaded and played when present, in its own
+  pre-loaded `MediaPlayer`; **no TTS is initialized or used** in that case.
+  Only when the file for the slot is missing LRF falls back to
+  `TextToSpeech.synthesizeToFile` (system engine, device locale/timezone),
+  which writes small WAV slots under `files/time/` and reuses them. Greeting
+  by period of day; pitch/rate vary gently by period and slot; in Portuguese
+  uses Brazilian 12-hour spoken style ("São 11 horas e 7 minutos"). Optional
+  greeting jingle per period (morning 5–11, afternoon 12–17, evening 18–4) is
+  played first. After the hour, with **Jingle after the time** on, a random
+  jingle from the jingles folder is played (or the fixed **Time jingle** when
+  the toggle is off). All three parts (greeting jingle, hour file/TTS, jingle
+  after) are pre-loaded 15 s before the slot and again right after the
+  previous announcement finishes; they run with fade-in/out on their own
+  `MediaPlayer`s, normalized and at **80% volume**, while
+  `PlaybackEngine.setDucked` drops the music to **15%**. Graceful fallback
+  when no TTS engine/language exists (`ttsUnavailable` in `/api/state`, only
+  relevant when no hour file is present).
 - **Volume normalizer**: `VolumeNormalizer` measures RMS dBFS (three 4 s
   windows via `MediaExtractor`/`MediaCodec` for MP3, direct PCM read for WAV),
   targets -16 dBFS and caches results by id+size. Attenuation goes into
@@ -257,9 +288,9 @@ local player and web playlist instead.
 
 Ready-to-use APKs are committed in this repository:
 
-- [`apk/LRF-v0.9.1-release.apk`](apk/LRF-v0.9.1-release.apk) — release build,
+- [`apk/LRF-v0.10.0-release.apk`](apk/LRF-v0.10.0-release.apk) — release build,
   signed with the project release key.
-- [`apk/LRF-v0.9.1-debug.apk`](apk/LRF-v0.9.1-debug.apk) — debug build for
+- [`apk/LRF-v0.10.0-debug.apk`](apk/LRF-v0.10.0-debug.apk) — debug build for
   tests and sideload experiments.
 - [`apk/SHA256SUMS`](apk/SHA256SUMS) — checksums of both APKs.
 
@@ -334,9 +365,9 @@ declared in the manifest.
 
 ```bash
 # installs, grants permissions, sets as home and (Android 12+) grants the HOME role
-tools/tvbox_setup.sh apk/LRF-v0.9.1-release.apk
+tools/tvbox_setup.sh apk/LRF-v0.10.0-release.apk
 # on Android 10+ add --wifi-off to also run `adb shell svc wifi disable`
-tools/tvbox_setup.sh apk/LRF-v0.9.1-release.apk --wifi-off
+tools/tvbox_setup.sh apk/LRF-v0.10.0-release.apk --wifi-off
 ```
 
 The script runs:
@@ -406,11 +437,16 @@ layout tested from 320 px to 1920 px wide (single column below 880 px).
 - **Playlist**: upcoming queue (no removal; each song leaves the queue when it
   starts).
 - **DJ** tab (shown when DJ mode is enabled): scheduled playlists, the
-  **Voice, jingles and volume** card (spoken time checkbox + interval,
-  device volume slider, jingles folder field with save, and the good
-  morning / good afternoon / good evening jingle pickers), playlist editor and
-  import.
-- **Refresh** re-indexes the library. Footer has the author links.
+  **Radio, voice, jingles and volume** card (spoken time checkbox + interval,
+  **Jingle after the time** toggle, device volume slider, and the
+  folder/file pickers — music folder for the random pick, jingles folder, hour
+  files folder and time jingle — plus the good morning / good afternoon /
+  good evening jingle pickers), playlist editor and import. Every picker uses
+  the **same folder-browsing flow as the playlist search** (breadcrumbs,
+  folder rows with MP3/WAV counts, song rows, search box, **Use this folder**
+  and **Clear**).
+- **Refresh** re-indexes the library. Footer shows the app version (e.g.
+  `· v0.10.0`) together with the author links.
 
 ### DJ mode — how to use
 
@@ -456,21 +492,37 @@ path, file name or title.)
 
 ### Spoken time — how to use and TTS setup
 
-1. On the web client **DJ mode** tab → **Voice, jingles and volume**, enable
-   **Announce time** and pick an interval (10/15/30/60 min); scripts can use
-   `POST /api/time {"enabled":true,"interval":10}` (1–120 min).
-2. In the same card, set the **Jingles folder** (library folder, subfolders
+1. On the web client **DJ mode** tab → **Radio, voice, jingles and volume**,
+   enable **Announce time** and pick an interval (10/15/30/60 min); scripts can
+   use `POST /api/time {"enabled":true,"interval":10}` (1–120 min).
+2. **Hour files folder** (optional): choose a library folder containing
+   `HH_MM.wav` or `HH_MM.mp3` files (24-hour clock, e.g. `14_00.wav` for 14:00;
+   WAV has preference over MP3). When the file for the slot exists it is played
+   and **the TTS engine is not initialized/used**. Only when the file is
+   missing LRF falls back to the device TTS. The picker accepts folders that
+   only contain `.wav` files (the folder row shows `0 MP3 · N WAV`).
+3. In the same card set the **Jingles folder** (library folder, subfolders
    included, e.g. `Vinhetas`) and choose one MP3 per period — **Good morning**,
    **Good afternoon**, **Good evening**. With a jingle set, the jingle plays
-   first and the voice announces only the hours; without a jingle, the voice
+   first and the hour voice/file plays after it; without a jingle the TTS
    speaks a greeting plus the hours ("Good evening! The time is 6:07 PM!" /
-   "Boa noite! São 6 horas e 7 minutos!"). The same options exist on the TV
-   under **Settings → Spoken time — greeting jingles**.
-3. **TTS engine dependency**: Android needs a Text-to-Speech engine installed.
-   Many TV boxes ship without one (LRF shows "No speech engine on this
-   device" / `ttsUnavailable: true`). Install **eSpeak NG** (F-Droid package
-   `com.reecedunn.espeak`, 1.52.0, works offline on ARM/x86) and set it as the
-   default engine:
+   "Boa noite! São 6 horas e 7 minutos!").
+4. **Jingle after the time**: with the toggle on, after the hour a **random
+   jingle from the jingles folder** is drawn (never repeating the greeting
+   jingle that just played); with the toggle off, the fixed **Time jingle**
+   picked below plays, if any.
+5. **Mix levels**: the announcement runs on top of the music with fades —
+   **music at 15%** and **hour file / TTS / jingles at 80%** (plus the
+   loudness normalizer). Hour file and jingles are prepared in their own
+   `MediaPlayer`s **15 s before the slot and again right after the previous
+   announcement ends**, so there is no silent gap and the next slot is ready
+   in advance. The same jingle options exist on the TV under
+   **Settings → Spoken time — greeting jingles**.
+6. **TTS engine dependency** (only when no hour file exists): Android needs a
+   Text-to-Speech engine installed. Many TV boxes ship without one (LRF shows
+   "No speech engine on this device" / `ttsUnavailable: true`). Install
+   **eSpeak NG** (F-Droid package `com.reecedunn.espeak`, 1.52.0, works offline
+   on ARM/x86) and set it as the default engine:
    - On the TV: **Settings → Android Conf → Accessibility → Text-to-speech
      output** → choose **eSpeak NG** as preferred engine; open the eSpeak NG
      app once so it extracts its voice data. In eSpeak NG settings →
@@ -481,11 +533,13 @@ path, file name or title.)
      com.reecedunn.espeak` (and grant
      `android.permission.WRITE_SECURE_SETTINGS` to LRF if you want the
      Settings button to run without root).
-4. At the slot boundary LRF plays the voice over the ducked music (music 8%,
-   voice +10 dB via `LoudnessEnhancer`, normalized by `VolumeNormalizer`) and
-   generates the next slot in the background. `POST /api/state` reports the
-   `time` object: `enabled`, `interval`, `next`, `nextReady`, `last`,
-   `ttsReady`, `ttsUnavailable`, `zone`, `locale`, `dir`, `vinhetas`.
+7. At the slot boundary LRF plays the chain (greeting jingle → hour file / TTS
+   → jingle after the time) over the ducked music and immediately pre-loads
+   the next slot. `POST /api/state` reports the `time` object: `enabled`,
+   `interval`, `next`, `nextReady`, `nextSource` (`folder` / `tts_cache` /
+   `tts`), `nextFile`, `last`, `ttsReady`, `ttsUnavailable`, `zone`, `locale`,
+   `dir`, `jingleFolder`, `hourFolder`, `hourFiles`, `jingleAfter`,
+   `jingleHora`, `afterCandidates`, `vinhetas`.
 
 ### TV Settings — how to use
 
@@ -540,14 +594,15 @@ load.
 | GET | `/` | HTML5 + CSS3 + JS client |
 | GET | `/app.css`, `/app.js`, `/logo.png` | static assets |
 | GET | `/icons/skip-next.svg` | offline skip icon (`image/svg+xml`; 404 otherwise) |
-| GET | `/api/state` | now playing, queue, library, net, wifi, auth, dj, volume, time |
-| GET | `/api/browse?path=` | folders and tracks of a path (`""` = roots) |
+| GET | `/api/state` | now playing, queue, library, net, wifi, auth, dj, volume, time, musicFolder, randomPool |
+| GET | `/api/browse?path=` | folders and tracks of a path (`""` = roots); folders also carry `wav` (count of `.wav` files) |
 | GET | `/api/search?q=` | folders and tracks matching query (accent/case insensitive) |
 | POST | `/api/add` `{"id":"...","dj":"name"}` | append track to the queue (`dj` required, ≤24 chars) |
 | POST | `/api/rescan` | re-index the library |
 | POST | `/api/wifi` `{"onlyCable":true}` | cable-only mode: ignore Wi-Fi (and disable where allowed) |
 | POST | `/api/skip` | skip current song (queue head or random appended) |
-| POST | `/api/time` `{"enabled":true,"interval":10}` | spoken-time switch and interval (1–120 min) |
+| POST | `/api/time` `{"enabled":true,"interval":10}` | spoken time: switch, interval (1–120 min), `jingleFolder`, `hourFolder`, `jingleAfter` (bool), `jingleHora` (track id), `vinhetas` (`dia`/`tarde`/`noite`) |
+| POST | `/api/settings` `{"musicFolder":"internal/Musicas"}` | folder used by the random pick (`""` = whole library; errors `bad_folder`) |
 | POST | `/api/volume` `{"level":12}` | Android media volume (`0..max`) |
 | POST | `/api/playnow` `{"dj":"..."}` | play a random track immediately, then resume normal programming (`dj` optional) |
 | GET | `/api/dj/list` | list DJ playlists |
@@ -561,8 +616,9 @@ There is no remove route for the live queue: songs are never deleted from the
 queue (only the current song can be skipped). `/api/state` includes `net`
 (`interface`, `type`, `ip`, `url`), `wifi` (`enabled`, `onlyCable`,
 `canToggle`), `auth`, `dj` (`enabled`), `volume` (`level`, `max`), `time`
-(see above), `current` and `queue` entries with `id`, `title`, `folder`,
-`folderName`, `position`, `duration`, `dj`.
+(see above), `musicFolder`, `randomPool` (number of tracks eligible for the
+random draw), `version`, `current` and `queue` entries with `id`, `title`,
+`folder`, `folderName`, `position`, `duration`, `dj`.
 
 Examples (documentation address, RFC 5737):
 
@@ -605,11 +661,12 @@ adb push test-music/. /sdcard/     # creates /sdcard/Eletronica, /sdcard/Classic
 See [`docs/TESTING.md`](docs/TESTING.md) for recorded tests on an Android TV
 11 (API 30) emulator and on a real rooted TV Box: permissions flow, MediaStore
 and all-files indexing, FIFO queue, 10 s pre-load timing, 1–2 ms player
-switch, random mode, skip, spoken time over ducked music, jingles, volume
-normalizer, web client / DJ playlists / folder browser with Added disabled,
-login auth, D-pad/mouse focus, Android Conf, developer mode, Fix IP
-(RFC 5737 examples), playlist/queue persistence and playback resume after a
-full reboot.
+switch, random mode, skip, spoken time over ducked music (hour files and TTS
+fallback), jingles before and after the hour, volume normalizer, random-pick
+music folder, folder/file pickers, web client / DJ playlists / folder browser
+with Added disabled, login auth, D-pad/mouse focus, Android Conf, developer
+mode, Fix IP (RFC 5737 examples), playlist/queue persistence and playback
+resume after a full reboot.
 
 ## Repository layout
 
@@ -619,7 +676,7 @@ app/src/main/java/br/com/psdurco/localradiofun/
   MainActivity.java      launcher screen: QR, status, settings dialog, D-pad focus
   RadioService.java      foreground service: orchestrates everything, API impl.
   PlaybackEngine.java    two MediaPlayers, FIFO queue, 10 s pre-load, random, skip, snapshot/resume, duck
-  TimeAnnouncer.java     spoken time: TTS WAV slots, jingles, greeting, duck + fades
+  TimeAnnouncer.java     spoken time: HH_MM hour files or TTS fallback, jingles before/after, pre-load, duck + fades
   DjManager.java         scheduled playlists, import/export, ticker, persistence
   VolumeNormalizer.java  RMS measurement, pre-gain + LoudnessEnhancer
   DevMode.java           one-click developer mode + HOME re-apply helpers

@@ -109,12 +109,15 @@ public class RadioService extends Service implements HttpServer.Api {
     private static final String KEY_AUTH_USER = "auth_user";
     private static final String KEY_AUTH_PASS = "auth_pass";
     private static final String KEY_DJ_ENABLED = "dj_enabled";
+    /** Pasta de musicas usada pelo sorteio aleatorio (id de pasta; "" = tudo). */
+    private static final String KEY_MUSIC_FOLDER = "music_folder";
     public static final String[] AUTH_USERS = {"Local", "Radio", "Fun"};
     private final SecureRandom rng = new SecureRandom();
     private volatile boolean authEnabled = false;
     private volatile String authUser = "";
     private volatile String authPass = "";
     private volatile boolean djEnabled = true;
+    private volatile String musicFolder = "";
 
     /** Wi-Fi religado com a opcao "so cabo" ativa: tenta desligar de novo. */
     private final BroadcastReceiver wifiReceiver = new BroadcastReceiver() {
@@ -181,9 +184,11 @@ public class RadioService extends Service implements HttpServer.Api {
         authUser = prefs.getString(KEY_AUTH_USER, "");
         authPass = prefs.getString(KEY_AUTH_PASS, "");
         djEnabled = prefs.getBoolean(KEY_DJ_ENABLED, true);
+        musicFolder = prefs.getString(KEY_MUSIC_FOLDER, "");
         if (authEnabled) ensureAuthCredentials();
         library = new Library(this);
         engine = new PlaybackEngine(this);
+        engine.setRandomFolder(musicFolder);
         timeAnnouncer = new TimeAnnouncer(this, engine, library, prefs);
         djManager = new DjManager(this, library, engine);
         djManager.setEnabled(djEnabled);
@@ -673,6 +678,8 @@ public class RadioService extends Service implements HttpServer.Api {
             o.put("wifi", wifi);
 
             o.put("time", timeAnnouncer.statusJson());
+            o.put("musicFolder", musicFolder == null ? "" : musicFolder);
+            o.put("randomPool", engine.randomPoolSize());
             JSONObject auth = new JSONObject();
             auth.put("enabled", authEnabled);
             auth.put("user", authEnabled ? authUser : JSONObject.NULL);
@@ -779,8 +786,56 @@ public class RadioService extends Service implements HttpServer.Api {
                 }
                 timeAnnouncer.setJingleFolder(norm);
             }
+            if (req.has("hourFolder")) {
+                String raw = req.optString("hourFolder", "").trim();
+                String norm = raw.isEmpty() ? "" : library.normalizeFolder(raw);
+                if (norm == null) {
+                    return new JSONObject().put("ok", false).put("error", "bad_folder")
+                            .put("time", timeAnnouncer.statusJson()).toString();
+                }
+                timeAnnouncer.setHourFolder(norm);
+            }
+            if (req.has("jingleAfter")) {
+                timeAnnouncer.setJingleAfter(req.optBoolean("jingleAfter", false));
+            }
+            if (req.has("jingleHora")) {
+                String id = req.optString("jingleHora", "").trim();
+                if (!id.isEmpty() && library.resolve(id) == null) {
+                    return new JSONObject().put("ok", false).put("error", "bad_track")
+                            .put("time", timeAnnouncer.statusJson()).toString();
+                }
+                timeAnnouncer.setJingleHora(id);
+            }
             return new JSONObject().put("ok", true)
                     .put("time", timeAnnouncer.statusJson()).toString();
+        } catch (JSONException e) {
+            return "{\"ok\":false}";
+        }
+    }
+
+    /** POST /api/settings - pasta de musicas do sorteio aleatorio. */
+    @Override
+    public String settings(String body) {
+        try {
+            JSONObject req = new JSONObject(body == null || body.isEmpty() ? "{}" : body);
+            if (req.has("musicFolder")) {
+                String raw = req.optString("musicFolder", "").trim();
+                String norm = raw.isEmpty() ? "" : library.normalizeFolder(raw);
+                if (norm == null) {
+                    return new JSONObject().put("ok", false).put("error", "bad_folder")
+                            .put("musicFolder", musicFolder == null ? "" : musicFolder)
+                            .put("randomPool", engine.randomPoolSize()).toString();
+                }
+                musicFolder = norm;
+                if (prefs != null) prefs.edit().putString(KEY_MUSIC_FOLDER, norm).apply();
+                engine.setRandomFolder(norm);
+                Log.i(TAG, "pasta de musicas do sorteio: "
+                        + (norm.isEmpty() ? "(toda a biblioteca)" : norm)
+                        + " (" + engine.randomPoolSize() + " faixas)");
+            }
+            return new JSONObject().put("ok", true)
+                    .put("musicFolder", musicFolder == null ? "" : musicFolder)
+                    .put("randomPool", engine.randomPoolSize()).toString();
         } catch (JSONException e) {
             return "{\"ok\":false}";
         }

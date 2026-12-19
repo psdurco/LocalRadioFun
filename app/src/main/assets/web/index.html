@@ -95,7 +95,7 @@
     </section>
 
     <section class="card" id="djAudio">
-      <div class="label" data-i18n="dj_audio_title">Voz, vinhetas e volume</div>
+      <div class="label" data-i18n="dj_audio_title">Rádio, voz, vinhetas e volume</div>
       <div class="time-row">
         <label class="inline-check" for="timeOn">
           <input id="timeOn" type="checkbox">
@@ -109,6 +109,14 @@
         </select>
         <span id="timeInfo" class="time-info"></span>
       </div>
+      <div class="time-row">
+        <label class="inline-check" for="jingleAfter">
+          <input id="jingleAfter" type="checkbox">
+          <span data-i18n="time_after_on">Vinheta após a hora</span>
+        </label>
+        <span id="jingleAfterInfo" class="time-info"></span>
+      </div>
+      <p class="hint" data-i18n="time_after_hint">Ligada: depois da hora falada toca uma vinheta sorteada da pasta de vinhetas. Desligada: toca a vinheta da hora certa escolhida abaixo, se houver.</p>
       <!-- Volume do aparelho android -->
       <div class="volume-row" id="volumeRow">
         <span class="vol-ico" aria-hidden="true">🔊</span>
@@ -116,17 +124,41 @@
                data-i18n-aria="volume_aria" aria-label="Volume do aparelho">
         <span id="volumeVal" class="time-info">0%</span>
       </div>
-      <div class="name-row">
-        <label for="jingleFolder" data-i18n="jingle_folder">Pasta de vinhetas</label>
-        <div class="inline-field">
-          <input id="jingleFolder" type="text" list="jingleFolderList" maxlength="160"
-                 autocomplete="off" spellcheck="false" placeholder="Ex.: Vinhetas"
-                 data-i18n-placeholder="jingle_folder_ph">
-          <button id="jingleFolderSave" class="add" type="button" data-i18n="jingle_folder_save">Salvar</button>
+
+      <div class="label" data-i18n="radio_folders">Pastas e arquivos da rádio</div>
+      <div class="pick-field">
+        <label data-i18n="music_folder">Pasta de músicas (sorteio)</label>
+        <div class="pick-row">
+          <span class="pick-val" id="musicFolderVal">—</span>
+          <button class="ghost" id="musicFolderPick" type="button" data-i18n="pick_folder">Escolher pasta…</button>
         </div>
+        <p class="hint" data-i18n="music_folder_hint">Só os MP3 desta pasta (com subpastas) entram no sorteio: vinhetas, efeitos e o resto ficam de fora. Modo DJ, busca e adição manual continuam com a biblioteca inteira.</p>
       </div>
-      <datalist id="jingleFolderList"></datalist>
-      <p class="hint" data-i18n="jingle_folder_hint">Pasta da biblioteca com as vinhetas (subpastas incluídas).</p>
+      <div class="pick-field">
+        <label data-i18n="jingle_folder">Pasta de vinhetas</label>
+        <div class="pick-row">
+          <span class="pick-val" id="jingleFolderVal">—</span>
+          <button class="ghost" id="jingleFolderPick" type="button" data-i18n="pick_folder">Escolher pasta…</button>
+        </div>
+        <p class="hint" data-i18n="jingle_folder_hint">Pasta da biblioteca onde ficam as vinhetas de bom dia, boa tarde e boa noite e a fonte do sorteio de "Vinheta após a hora" (subpastas incluídas).</p>
+      </div>
+      <div class="pick-field">
+        <label data-i18n="hour_folder">Pasta dos arquivos de hora</label>
+        <div class="pick-row">
+          <span class="pick-val" id="hourFolderVal">—</span>
+          <button class="ghost" id="hourFolderPick" type="button" data-i18n="pick_folder">Escolher pasta…</button>
+        </div>
+        <p class="hint" data-i18n="hour_folder_hint">Arquivos HH_MM.wav ou HH_MM.mp3 (ex.: 14_00.wav): se o arquivo do horário existir, a hora sai dele e o TTS não é usado. Sem o arquivo, o app fala pelo TTS do aparelho.</p>
+      </div>
+      <div class="pick-field">
+        <label data-i18n="jingle_hora">Vinheta da hora certa</label>
+        <div class="pick-row">
+          <span class="pick-val" id="jingleHoraVal">—</span>
+          <button class="ghost" id="jingleHoraPick" type="button" data-i18n="pick_track">Escolher vinheta…</button>
+          <button class="ghost" id="jingleHoraClear" type="button" data-i18n="clear">Limpar</button>
+        </div>
+        <p class="hint" data-i18n="jingle_hora_hint">Toca logo depois da hora falada. Com "Vinheta após a hora" ligada, o app sorteia uma da pasta de vinhetas no lugar desta.</p>
+      </div>
       <div class="jingle-grid">
         <div class="jingle-field">
           <label for="vinDia" data-i18n="vin_dia">Bom dia</label>
@@ -189,7 +221,7 @@
 </section>
 
 <footer>
-  <p><strong>LRF — Local Radio Fun</strong> <span data-i18n="footer_what">· servidor HTTP local de rádio para casa</span></p>
+  <p><strong>LRF — Local Radio Fun</strong> <span id="appVer" class="ver"></span> <span data-i18n="footer_what">· servidor HTTP local de rádio para casa</span></p>
   <p>
     <a href="https://github.com/psdurco" target="_blank" rel="noopener">github.com/psdurco</a>
     ·
@@ -211,6 +243,25 @@
     <button id="loginBtn" class="add" type="submit" data-i18n="login_enter">Entrar</button>
     <p id="loginErr" class="err" hidden data-i18n="login_err">Usuário ou senha inválidos.</p>
   </form>
+</div>
+
+<div id="pickerOverlay" class="picker-overlay" hidden>
+  <div class="card picker-card" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+    <div class="label">
+      <span id="pickerTitle"></span>
+      <button id="pickerClose" class="ghost" type="button" data-i18n="close">Fechar</button>
+    </div>
+    <div class="search-row">
+      <input id="pickerSearch" type="search" inputmode="search" autocomplete="off"
+             placeholder="Pesquisar pasta ou música…" data-i18n-placeholder="search_placeholder">
+    </div>
+    <nav id="pickerCrumbs" class="crumbs"></nav>
+    <div id="pickerList" class="browse-list"></div>
+    <div class="picker-actions">
+      <button id="pickerUse" class="add" type="button" data-i18n="use_folder">Usar esta pasta</button>
+      <button id="pickerClear" class="ghost" type="button" data-i18n="clear">Limpar</button>
+    </div>
+  </div>
 </div>
 
 <div id="toast" class="toast" hidden></div>

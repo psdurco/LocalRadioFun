@@ -46,6 +46,9 @@ public final class HttpServer {
 
         String time(String body);
 
+        /** v0.10.0: configuracoes gerais (pasta de musicas do sorteio). */
+        String settings(String body);
+
         /** Lista as vinhetas da pasta configurada (ou da pasta informada). */
         String jingles(String folder);
 
@@ -289,6 +292,14 @@ public final class HttpServer {
                 return;
             }
             sendJson(out, 200, api.time(body));
+        } else if (post && "/api/settings".equals(path)) {
+            try {
+                new JSONObject(body == null || body.isEmpty() ? "{}" : body);
+            } catch (Exception e) {
+                sendJson(out, 400, "{\"error\":\"json invalido\"}");
+                return;
+            }
+            sendJson(out, 200, api.settings(body));
         } else if (get && "/api/dj/list".equals(path)) {
             sendJson(out, 200, api.djList());
         } else if (post && ("/api/volume".equals(path) || "/api/playnow".equals(path))) {
@@ -317,7 +328,8 @@ public final class HttpServer {
         } else if ("/api/add".equals(path) || "/api/rescan".equals(path)
                 || "/api/jingles".equals(path)
                 || "/api/wifi".equals(path) || "/api/skip".equals(path)
-                || "/api/time".equals(path) || "/api/dj/save".equals(path)
+                || "/api/time".equals(path) || "/api/settings".equals(path)
+                || "/api/dj/save".equals(path)
                 || "/api/dj/delete".equals(path) || "/api/dj/import".equals(path)
                 || "/api/dj/export".equals(path) || "/api/dj/enqueue".equals(path)
                 || "/api/volume".equals(path) || "/api/playnow".equals(path)) {

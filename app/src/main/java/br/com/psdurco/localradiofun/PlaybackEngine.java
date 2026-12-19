@@ -104,6 +104,12 @@ public final class PlaybackEngine {
     private final VolumeNormalizer normalizer;
 
     private volatile List<Track> library = Collections.emptyList();
+    /**
+     * Pasta de musicas do sorteio aleatorio (id de pasta da biblioteca; "" =
+     * toda a biblioteca). Vinhetas, efeitos e demais pastas ficam de fora do
+     * sorteio; a fila manual, a busca e o Modo DJ continuam usando tudo.
+     */
+    private volatile String randomFolder = "";
     private volatile Track currentTrack;
     private volatile String currentDj = "";
     private volatile boolean randomMode = false;
@@ -139,8 +145,8 @@ public final class PlaybackEngine {
     /** Volume atual do player (0..1); abaixado (duck) enquanto o aviso de hora fala. */
     private volatile float outputGain = 1.0f;
     private int gainSeq = 0;
-    /** Volume da musica enquanto a voz do aviso de hora esta por cima. */
-    private static final float DUCK_GAIN = 0.08f;
+    /** Volume da musica enquanto o aviso de hora fala por cima (15%). */
+    private static final float DUCK_GAIN = 0.15f;
 
     private final Runnable ticker = new Runnable() {
         @Override
@@ -379,6 +385,8 @@ public final class PlaybackEngine {
             @Override
             public void run() {
                 if (released) return;
+                Log.i(TAG, "duck " + (on ? "ligado" : "desligado") + ": musica em "
+                        + Math.round((on ? DUCK_GAIN : 1.0f) * 100) + "%");
                 rampGain(on ? DUCK_GAIN : 1.0f, on ? 350L : 450L);
             }
         });
@@ -460,7 +468,7 @@ public final class PlaybackEngine {
      * repetir o atual) e o insere na playlist. Devolve true se inseriu.
      */
     private boolean ensureQueueFilled(long leftMs) {
-        if (library.isEmpty()) return false;
+        if (randomPool().isEmpty()) return false;
         Entry added = null;
         synchronized (queue) {
             if (!queue.isEmpty()) return false;
@@ -856,8 +864,41 @@ public final class PlaybackEngine {
         }
     }
 
-    private Track pickRandom(Track exclude) {
+    /** Grava a pasta de musicas do sorteio aleatorio ("" = toda a biblioteca). */
+    public void setRandomFolder(String folderId) {
+        randomFolder = folderId == null ? "" : folderId.trim();
+    }
+
+    public String randomFolder() {
+        return randomFolder;
+    }
+
+    /**
+     * Faixas elegiveis para o sorteio: as da pasta configurada (com subpastas)
+     * ou toda a biblioteca quando nenhuma pasta foi definida. Se a pasta
+     * configurada nao tiver faixas (ex.: cartao removido), cai na biblioteca
+     * inteira para a radio nunca ficar muda.
+     */
+    private List<Track> randomPool() {
+        String f = randomFolder;
         List<Track> lib = library;
+        if (f == null || f.isEmpty()) return lib;
+        String prefix = f + "/";
+        List<Track> out = new ArrayList<>();
+        for (int i = 0; i < lib.size(); i++) {
+            Track t = lib.get(i);
+            if (t.rootId.equals(f) || t.id.startsWith(prefix)) out.add(t);
+        }
+        return out.isEmpty() ? lib : out;
+    }
+
+    /** Quantidade de faixas que o sorteio pode escolher agora. */
+    public int randomPoolSize() {
+        return randomPool().size();
+    }
+
+    private Track pickRandom(Track exclude) {
+        List<Track> lib = randomPool();
         int n = lib.size();
         if (n == 0) return null;
         if (n == 1) return lib.get(0);
