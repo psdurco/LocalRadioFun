@@ -35,23 +35,27 @@ import java.util.concurrent.TimeUnit;
 /**
  * Aviso de hora falado por cima da musica (funcionalidade opcional).
  *
- * Regras (v0.11.0):
+ * Regras (v0.12.0):
  *  - Nunca entra na playlist/fila: o aviso toca em MediaPlayers proprios
  *    enquanto o PlaybackEngine abaixa a musica para 15% (duck com fade) e
  *    devolve o volume depois. A hora falada e as vinhetas saem a 80%.
  *  - Cadeia do aviso: (1) vinheta do bip da hora certa ("Vinheta da hora
  *    certa"/jingleHora) -> (2) vinheta de saudacao do periodo (bom dia / boa
- *    tarde / boa noite) -> (3) hora -> (4) vinheta depois da hora: se "Vinheta
- *    apos a hora" estiver ligada, no instante em que a hora comeca a ser
- *    falada o app sorteia uma faixa da pasta de vinhetas e ja deixa o player
- *    preparado (toca em seguida, sem lag).
+ *    tarde / boa noite) -> (3) hora -> (4) vinheta depois da hora (quando
+ *    "Vinheta apos a hora" esta ligada).
+ *  - TUDO pre-carregado antes de comecar: o plano do slot (bip, saudacao, hora e
+ *    a vinheta sorteada para depois da hora) e montado e os ganhos do
+ *    normalizador sao medidos em background; os MediaPlayers sao preparados
+ *    15 s antes do slot (e o proximo slot e preparado logo apos o aviso
+ *    anterior). Nada de prepare/medicao no meio da execucao.
+ *  - Crossfade: a proxima parte entra faltando 1 s para o fim da atual
+ *    (CROSSFADE_LEAD_MS=1000; arquivos muito curtos tocam ao menos 350 ms
+ *    sozinhos), com fade-out da atual e fade-in da proxima sobre a mesma
+ *    janela, para nao haver espaco em branco entre as partes.
  *  - Fonte da hora, em ordem: arquivo HH_MM.wav/.mp3 da "pasta de horas"
  *    configurada (ex.: 00_00.wav "meia-noite", 14_00.wav) -> WAV ja gerado
  *    pelo TTS local -> TTS do sistema (inicializado so quando realmente nao ha
  *    arquivo; nada de TTS quando os arquivos existem).
- *  - Bip, saudacao e hora sao pre-carregados (MediaPlayer.prepare) 15 s antes
- *    do slot e o proximo slot e preparado logo que o aviso termina, para nao
- *    deixar a radio muda; cada parte toca com fade in/out.
  *  - O texto e o idioma da hora falada seguem o Android (Locale.getDefault()).
  *  - Habilitado, intervalo (minutos), pastas, vinheta da hora certa e "vinheta
  *    apos a hora" ficam em SharedPreferences e podem ser alterados por
@@ -84,10 +88,20 @@ public final class TimeAnnouncer {
     private static final String KEY_RATE = "rate";
     private static final String KEY_PITCH = "pitch";
     private static final long TICK_MS = 500L;
-    /** Faltando isto para o proximo slot, os arquivos do aviso ja ficam preparados. */
+    /** Faltando isto para o proximo slot, todas as partes ja ficam preparadas. */
     private static final long PRELOAD_LEAD_MS = 15000L;
-    private static final int FADE_IN_MS = 400;
-    private static final int FADE_OUT_MS = 300;
+    /**
+     * v0.12.0: a proxima parte da cadeia entra faltando 1 s para o fim da atual
+     * (crossfade: a atual termina de sair em fade-out enquanto a proxima entra
+     * em fade-in), como no crossfade das musicas do PlaybackEngine.
+     */
+    private static final long CROSSFADE_LEAD_MS = 1000L;
+    /** Parte muito curta (< 1,35 s) toca ao menos isso sozinha antes do crossfade. */
+    private static final long MIN_SOLO_MS = 350L;
+    /** Fade-in da parte que entra (limitado pelo tempo de crossfade). */
+    private static final int FADE_IN_MS = 300;
+    /** Depois do fim do aviso, espera isto (o duck da musica sobe) antes de preparar o proximo slot. */
+    private static final long NEXT_PREPARE_DELAY_MS = 700L;
     /** Tolerancia (segundos) dentro do minuto do slot para disparar o aviso. */
     private static final int SLOT_MAX_SECOND = 2;
 
@@ -137,13 +151,17 @@ public final class TimeAnnouncer {
         float peakVol;
         int durationMs;
         String desc;
+        /** Sequencia do fade: um fade novo cancela a rampa que estiver rodando. */
+        int fadeSeq;
     }
 
     /**
-     * Tudo que o aviso de um slot precisa. Ordem (v0.11.0): bip da hora certa
+     * Tudo que o aviso de um slot precisa. Ordem (v0.12.0): bip da hora certa
      * (Time jingle) -> saudacao do periodo (bom dia / boa tarde / boa noite) ->
-     * hora (arquivo HH_MM ou TTS) -> vinheta depois da hora (sorteada enquanto
-     * a hora esta sendo falada, quando "Vinheta apos a hora" esta ligada).
+     * hora (arquivo HH_MM ou TTS) -> vinheta depois da hora (quando "Vinheta
+     * apos a hora" esta ligada). TODAS as partes sao sorteadas, medidas
+     * (normalizador) e preparadas (MediaPlayer.prepare) ANTES do aviso comecar;
+     * cada parte seguinte entra faltando 1 s para o fim da atual (crossfade).
      */
     private static final class Plan {
         long slot;
@@ -155,15 +173,24 @@ public final class TimeAnnouncer {
         File hourFile;
         boolean hourFromFolder;
         File ttsTarget;
-        Track after;      // vinheta sorteada durante a fala da hora (jingleAfter)
+        Track after;      // vinheta sorteada no pre-carregamento (jingleAfter)
         String signature;
         Part pBip;
         Part pGreet;
         Part pHour;
         Part pAfter;
+        float gainBip = 1f;
+        float gainGreet = 1f;
+        float gainHour = 1f;
+        float gainAfter = 1f;
+        boolean gainsRequested;
+        boolean gainsReady;
         int currentStage = -1;
         boolean prepared;
-        Runnable fadeOut;
+        /** Ja devolveu a musica (duck off) antes do fim, no fade-out da ultima parte. */
+        boolean unduckStarted;
+        /** Runnable do crossfade agendado (fade-out da atual + entrada da proxima). */
+        Runnable advance;
     }
 
     private final Runnable ticker = new Runnable() {
@@ -488,6 +515,14 @@ public final class TimeAnnouncer {
         if (nowSlot != slotMinuteIdx) return;
         ensurePlan(slotMinuteIdx);
         if (plan == null || plan.slot != slotMinuteIdx) return;
+        if (!plan.prepared && plan.hourFile != null) {
+            // emergencia (ex.: aviso ligado em cima da hora): mede os ganhos e
+            // prepara agora mesmo, sem esperar o proximo tick
+            if (!plan.gainsReady) {
+                measureGainsNow(plan);
+            }
+            if (prepareParts(plan)) plan.prepared = true;
+        }
         if (!plan.prepared) {
             if (plan.hourFile == null) {
                 Log.i(TAG, "hora: slot " + plan.label + " sem audio pronto; gerando TTS agora");
@@ -515,38 +550,47 @@ public final class TimeAnnouncer {
     }
 
     /**
-     * Garante que o plano do slot esta montado e com todos os players
-     * preparados (pre-carga). Se ainda faltar o TTS, pede a geracao e tenta de
-     * novo no proximo tick.
+     * Garante que o plano do slot esta montado com TODAS as partes preparadas
+     * antes do aviso comecar: bip, saudacao, hora e a vinheta sorteada depois
+     * da hora. O sorteio acontece aqui (pre-carregamento) e os ganhos do
+     * normalizador sao medidos em background (pode levar segundos no TV Box,
+     * por isso nunca no meio da execucao). Se faltar o TTS, pede a geracao e
+     * tenta de novo no proximo tick.
      */
     private void ensurePlan(long slot) {
         if (released) return;
-        if (plan != null && plan.slot == slot) {
-            if (plan.prepared) return;
-            // plano pendente (TTS ainda nao gerado): tenta reconstruir
-            Plan p2 = buildPlan(slot);
-            if (p2.hourFile == null) {
+        if (plan != null && plan.slot != slot) {
+            if (plan == active) return; // nao mexe no que esta tocando
+            releasePlan(plan);
+            plan = null;
+        }
+        if (plan == null) {
+            Plan p = buildPlan(slot);
+            plan = p;
+            if (p.hourFile == null) {
                 requestGenerate(slot, null);
                 return;
             }
-            releasePlan(plan);
-            plan = p2;
-            if (prepareParts(p2)) {
-                p2.prepared = true;
-                Log.i(TAG, "hora: pre-carregado slot " + p2.label + " (" + describePlan(p2) + ")");
+            prewarmGains(p);
+            return;
+        }
+        Plan p = plan;
+        if (p.prepared) return;
+        if (p.hourFile == null) {
+            // TTS deste slot pode ter ficado pronto agora
+            File tt = p.ttsTarget;
+            if (tt != null && tt.isFile() && tt.length() > 44) {
+                p.hourFile = tt;
+                p.hourFromFolder = false;
+                prewarmGains(p);
             } else {
-                releasePlan(p2);
-                plan = null;
+                requestGenerate(slot, null);
             }
             return;
         }
-        if (plan != null && plan == active) return; // nao mexe no que esta tocando
-        releasePlan(plan);
-        Plan p = buildPlan(slot);
-        plan = p;
-        if (p.hourFile == null) {
-            requestGenerate(slot, null);
-            return;
+        if (!p.gainsReady) {
+            prewarmGains(p);
+            return; // medindo ganhos em background; o tick chama de novo
         }
         if (prepareParts(p)) {
             p.prepared = true;
@@ -555,6 +599,48 @@ public final class TimeAnnouncer {
             releasePlan(p);
             plan = null;
         }
+    }
+
+    /** Mede os ganhos do normalizador em background (fora da thread principal). */
+    private void prewarmGains(final Plan p) {
+        if (p.gainsRequested) return;
+        p.gainsRequested = true;
+        genExec.execute(new Runnable() {
+            @Override
+            public void run() {
+                final long t0 = SystemClock.elapsedRealtime();
+                final float gb = p.bip != null ? normalizer.gainForTrack(p.bip) : 1f;
+                final float gg = p.greet != null ? normalizer.gainForTrack(p.greet) : 1f;
+                final float gh = p.hourFile != null ? normalizer.gainForFile(p.hourFile) : 1f;
+                final float ga = p.after != null ? normalizer.gainForTrack(p.after) : 1f;
+                final long ms = SystemClock.elapsedRealtime() - t0;
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (plan != p) return;
+                        p.gainBip = gb;
+                        p.gainGreet = gg;
+                        p.gainHour = gh;
+                        p.gainAfter = ga;
+                        p.gainsReady = true;
+                        Log.i(TAG, "hora: ganhos do slot " + p.label + " pre-medidos em " + ms
+                                + " ms (background: bip=" + String.format(Locale.US, "%.2f", gb)
+                                + ", saudacao=" + String.format(Locale.US, "%.2f", gg)
+                                + ", hora=" + String.format(Locale.US, "%.2f", gh)
+                                + ", depois=" + String.format(Locale.US, "%.2f", ga) + ")");
+                    }
+                });
+            }
+        });
+    }
+
+    private void measureGainsNow(Plan p) {
+        p.gainsRequested = true;
+        p.gainBip = p.bip != null ? normalizer.gainForTrack(p.bip) : 1f;
+        p.gainGreet = p.greet != null ? normalizer.gainForTrack(p.greet) : 1f;
+        p.gainHour = p.hourFile != null ? normalizer.gainForFile(p.hourFile) : 1f;
+        p.gainAfter = p.after != null ? normalizer.gainForTrack(p.after) : 1f;
+        p.gainsReady = true;
     }
 
     private void invalidatePlan() {
@@ -587,9 +673,19 @@ public final class TimeAnnouncer {
             p.ttsTarget = f;
             if (f.isFile() && f.length() > 44) p.hourFile = f;
         }
+        // a vinheta depois da hora e sorteada ja no pre-carregamento (v0.12.0)
+        // para estar preparada antes de o aviso comecar
+        if (jingleAfter) {
+            p.after = drawAfter(p);
+            if (p.after != null) {
+                Log.i(TAG, "hora: vinheta depois da hora sorteada no pre-carregamento: \""
+                        + p.after.title + "\"");
+            }
+        }
         p.signature = (p.bip == null ? "-" : p.bip.id) + "|"
                 + (p.greet == null ? "-" : p.greet.id) + "|"
-                + (p.hourFile == null ? "tts" : p.hourFile.getAbsolutePath());
+                + (p.hourFile == null ? "tts" : p.hourFile.getAbsolutePath()) + "|"
+                + (p.after == null ? "-" : p.after.id);
         return p;
     }
 
@@ -599,7 +695,7 @@ public final class TimeAnnouncer {
         String hour = p.hourFile == null ? "TTS (gerando)"
                 : (p.hourFromFolder ? "arquivo da pasta " : "TTS ") + p.hourFile.getName();
         String after = p.after != null ? "\"" + p.after.title + "\""
-                : (jingleAfter ? "sorteio durante a hora" : "desligada");
+                : (jingleAfter ? "sem vinheta na pasta" : "desligada");
         return "bip=" + bip + ", saudacao=" + greet + ", hora=" + hour + ", vinheta depois=" + after;
     }
 
@@ -610,25 +706,33 @@ public final class TimeAnnouncer {
         p.pGreet = null;
         p.pHour = null;
         p.pAfter = null;
-        p.after = null;
         if (p.bip != null) {
-            p.pBip = prepareTrack(p.bip, "bip da hora certa");
+            p.pBip = prepareTrack(p.bip, "bip da hora certa", p.gainBip);
         }
         if (p.greet != null && (p.bip == null || !p.greet.id.equals(p.bip.id))) {
-            p.pGreet = prepareTrack(p.greet, "saudacao");
+            p.pGreet = prepareTrack(p.greet, "saudacao", p.gainGreet);
         }
         if (p.hourFile == null) return false;
-        p.pHour = prepareFile(p.hourFile, "hora");
+        p.pHour = prepareFile(p.hourFile, "hora", p.gainHour);
         if (p.pHour == null) return false;
-        attachListeners(p, p.pBip, 0);
-        attachListeners(p, p.pGreet, 1);
-        attachListeners(p, p.pHour, 2);
+        if (p.after != null && (p.bip == null || !p.after.id.equals(p.bip.id))
+                && (p.greet == null || !p.after.id.equals(p.greet.id))) {
+            p.pAfter = prepareTrack(p.after, "vinheta depois", p.gainAfter);
+        }
+        attachFallback(p, p.pBip, 0);
+        attachFallback(p, p.pGreet, 1);
+        attachFallback(p, p.pHour, 2);
+        attachFallback(p, p.pAfter, 3);
         p.currentStage = -1;
         return true;
     }
 
-    /** Cada parte preparada avanca para o proximo estagio da cadeia do aviso. */
-    private void attachListeners(final Plan p, final Part part, final int stageIdx) {
+    /**
+     * O avanco normal e por tempo (crossfade agendado em playStage). O
+     * onCompletion fica so como rede de seguranca: se o fim chegar antes do
+     * agendado, dispara o mesmo avanco uma unica vez.
+     */
+    private void attachFallback(final Plan p, final Part part, final int stageIdx) {
         if (part == null) return;
         part.mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
             @Override
@@ -636,7 +740,12 @@ public final class TimeAnnouncer {
                 handler.post(new Runnable() {
                     @Override
                     public void run() {
-                        playStage(p, stageIdx + 1);
+                        if (active == p && p.currentStage == stageIdx && p.advance != null) {
+                            Runnable r = p.advance;
+                            p.advance = null;
+                            handler.removeCallbacks(r);
+                            r.run();
+                        }
                     }
                 });
             }
@@ -645,13 +754,14 @@ public final class TimeAnnouncer {
             @Override
             public boolean onError(MediaPlayer m, int what, int extra) {
                 Log.w(TAG, "hora: erro ao tocar " + part.desc + " (" + what + "," + extra + ")");
-                if (p.fadeOut != null) {
-                    handler.removeCallbacks(p.fadeOut);
-                    p.fadeOut = null;
-                }
                 handler.post(new Runnable() {
                     @Override
                     public void run() {
+                        if (active != p) return;
+                        if (p.advance != null) {
+                            handler.removeCallbacks(p.advance);
+                            p.advance = null;
+                        }
                         playStage(p, stageIdx + 1);
                     }
                 });
@@ -660,7 +770,7 @@ public final class TimeAnnouncer {
         });
     }
 
-    private Part prepareFile(File f, String what) {
+    private Part prepareFile(File f, String what, float normGain) {
         Part pt = new Part();
         try {
             MediaPlayer mp = new MediaPlayer();
@@ -672,7 +782,7 @@ public final class TimeAnnouncer {
             mp.prepare();
             pt.mp = mp;
             pt.desc = what + " " + f.getName();
-            configurePart(pt, normalizer.gainForFile(f), true);
+            configurePart(pt, normGain, true);
             return pt;
         } catch (Exception e) {
             Log.w(TAG, "hora: falha ao preparar " + what + " " + f.getName(), e);
@@ -681,7 +791,7 @@ public final class TimeAnnouncer {
         }
     }
 
-    private Part prepareTrack(Track t, String what) {
+    private Part prepareTrack(Track t, String what, float normGain) {
         Part pt = new Part();
         try {
             MediaPlayer mp = new MediaPlayer();
@@ -697,7 +807,7 @@ public final class TimeAnnouncer {
             mp.prepare();
             pt.mp = mp;
             pt.desc = what + " \"" + t.title + "\"";
-            configurePart(pt, normalizer.gainForTrack(t), false);
+            configurePart(pt, normGain, false);
             return pt;
         } catch (Exception e) {
             Log.w(TAG, "hora: falha ao preparar " + what + " " + t.title, e);
@@ -759,9 +869,9 @@ public final class TimeAnnouncer {
 
     private void releasePlan(Plan p) {
         if (p == null) return;
-        if (p.fadeOut != null) {
-            handler.removeCallbacks(p.fadeOut);
-            p.fadeOut = null;
+        if (p.advance != null) {
+            handler.removeCallbacks(p.advance);
+            p.advance = null;
         }
         releasePart(p.pBip);
         releasePart(p.pGreet);
@@ -771,9 +881,9 @@ public final class TimeAnnouncer {
         p.pGreet = null;
         p.pHour = null;
         p.pAfter = null;
-        p.after = null;
         p.prepared = false;
         p.currentStage = -1;
+        p.unduckStarted = false;
     }
 
     private void startPlan(final Plan p) {
@@ -784,29 +894,37 @@ public final class TimeAnnouncer {
         engine.setDucked(true);
         Log.i(TAG, "hora: anunciando " + p.label + " [" + describePlan(p)
                 + "] por cima da musica (musica em " + Math.round(0.15f * 100)
-                + "%, hora e vinheta em " + Math.round(VOICE_GAIN * 100) + "%)");
+                + "%, hora e vinheta em " + Math.round(VOICE_GAIN * 100) + "%; tudo pre-carregado)");
         playStage(p, 0);
+    }
+
+    private static Part partAt(Plan p, int stage) {
+        if (stage == 0) return p.pBip;
+        if (stage == 1) return p.pGreet;
+        if (stage == 2) return p.pHour;
+        if (stage == 3) return p.pAfter;
+        return null;
+    }
+
+    private static boolean hasPartFrom(Plan p, int stage) {
+        for (int s = stage; s <= 3; s++) {
+            if (partAt(p, s) != null) return true;
+        }
+        return false;
     }
 
     /**
      * Estagios do aviso: 0 = bip da hora certa, 1 = saudacao do periodo,
-     * 2 = hora (fala), 3 = vinheta depois da hora (sorteada no inicio da hora).
+     * 2 = hora, 3 = vinheta depois da hora. Todas as partes ja estao
+     * preparadas; a proxima entra faltando 1 s para o fim da atual (crossfade:
+     * a atual sai em fade-out durante o lead, a proxima entra em fade-in).
      */
     private void playStage(final Plan p, final int stage) {
         if (released || !enabled || active != p) return;
-        Part part;
-        if (stage == 0) part = p.pBip;
-        else if (stage == 1) part = p.pGreet;
-        else if (stage == 2) part = p.pHour;
-        else if (stage == 3) part = p.pAfter;
-        else {
+        Part part = partAt(p, stage);
+        if (stage > 3) {
             finishPlan(p);
             return;
-        }
-        if (stage == 2) {
-            // enquanto a hora esta sendo falada, sorteia e ja prepara a vinheta
-            // que toca em seguida (sem esperar o fim da fala, sem lag)
-            onHourStart(p);
         }
         if (part == null) {
             playStage(p, stage + 1);
@@ -816,74 +934,84 @@ public final class TimeAnnouncer {
         try {
             part.mp.setVolume(0f, 0f);
             part.mp.start();
-            final int dur = part.durationMs > 0 ? part.durationMs : 1000;
+            final long dur = part.durationMs > 0 ? part.durationMs : 1000L;
+            final long lead = Math.min(CROSSFADE_LEAD_MS, Math.max(0L, dur - MIN_SOLO_MS));
+            final int fadeOutMs = (int) Math.max(120L, lead);
+            final int fadeInMs = (int) Math.max(80L, Math.min(FADE_IN_MS, lead > 0 ? lead : 150L));
             Log.i(TAG, "hora: tocando " + part.desc + " (" + dur + " ms; ganho "
                     + String.format(Locale.US, "%.2f", part.normGain) + " = "
                     + String.format(Locale.US, "%.1f", VolumeNormalizer.gainToDb(part.normGain))
                     + " dB; enhancer " + part.boostMb + " mB; volume "
-                    + Math.round(VOICE_GAIN * 100) + "%)");
-            fadePart(part, 0f, part.peakVol, FADE_IN_MS);
-            final Runnable fo = new Runnable() {
+                    + Math.round(VOICE_GAIN * 100) + "%; crossfade: proxima entra faltando "
+                    + lead + " ms, fade-in " + fadeInMs + " ms, fade-out " + fadeOutMs + " ms)");
+            fadePart(part, 0f, part.peakVol, fadeInMs);
+            final Runnable adv = new Runnable() {
                 @Override
                 public void run() {
-                    if (active == p && p.currentStage == stage) {
-                        fadePart(part, part.peakVol, 0f, FADE_OUT_MS);
+                    if (released || !enabled || active != p || p.currentStage != stage) return;
+                    p.advance = null;
+                    fadePart(part, part.peakVol, 0f, fadeOutMs);
+                    if (hasPartFrom(p, stage + 1)) {
+                        playStage(p, stage + 1);
+                    } else {
+                        // ultima parte: devolve a musica JA no inicio do fade-out,
+                        // para ela subir enquanto o jingle sai (sem buraco no fim)
+                        if (!p.unduckStarted) {
+                            p.unduckStarted = true;
+                            engine.setDucked(false);
+                            Log.i(TAG, "hora: ultima parte em fade-out; musica voltando (duck off)");
+                        }
+                        handler.postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (active == p) finishPlan(p);
+                            }
+                        }, fadeOutMs);
                     }
                 }
             };
-            if (p.fadeOut != null) handler.removeCallbacks(p.fadeOut);
-            p.fadeOut = fo;
-            handler.postDelayed(fo, Math.max(0L, dur - FADE_OUT_MS));
+            if (p.advance != null) handler.removeCallbacks(p.advance);
+            p.advance = adv;
+            handler.postDelayed(adv, Math.max(0L, dur - lead));
         } catch (Exception e) {
             Log.w(TAG, "hora: falha ao tocar " + part.desc, e);
+            if (p.advance != null) {
+                handler.removeCallbacks(p.advance);
+                p.advance = null;
+            }
             playStage(p, stage + 1);
         }
     }
 
-    /**
-     * Chamado no instante em que a hora comeca a ser falada: com "Vinheta apos a
-     * hora" ligada, verifica a pasta de vinhetas, sorteia uma faixa e ja deixa o
-     * player preparado (o estagio 3 entra assim que a hora terminar, sem lag).
-     */
-    private void onHourStart(final Plan p) {
-        if (!jingleAfter || p.pAfter != null) return;
-        Track t = drawAfter(p);
-        if (t == null) {
-            Log.i(TAG, "hora: vinheta depois da hora ligada, mas sem vinheta na pasta de vinhetas");
-            return;
-        }
-        long t0 = SystemClock.elapsedRealtime();
-        Part pa = prepareTrack(t, "vinheta depois (sorteada durante a hora)");
-        if (pa == null) {
-            Log.w(TAG, "hora: falha ao preparar a vinheta sorteada " + t.id);
-            return;
-        }
-        attachListeners(p, pa, 3);
-        p.pAfter = pa;
-        p.after = t;
-        Log.i(TAG, "hora: vinheta depois da hora sorteada durante a fala: \"" + t.title
-                + "\" (" + pa.durationMs + " ms; preparada em "
-                + (SystemClock.elapsedRealtime() - t0) + " ms, pronta para tocar sem lag)");
-    }
-
     private void finishPlan(Plan p) {
         if (active != p) return;
+        boolean unduck = p.unduckStarted;
         active = null;
         releasePlan(p);
         if (plan == p) plan = null;
-        engine.setDucked(false);
+        if (!unduck) engine.setDucked(false);
         final long next = nextSlotIndex(p.slot);
         Log.i(TAG, "hora: aviso " + p.label + " concluido; pre-carregando o proximo ("
                 + hhmmForSlot(next) + ")");
-        if (!released && enabled) ensurePlan(next);
+        if (!released && enabled) {
+            // deixa o duck da musica subir antes de gastar a thread principal
+            handler.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (released || !enabled) return;
+                    if (active == null) ensurePlan(next);
+                }
+            }, NEXT_PREPARE_DELAY_MS);
+        }
     }
 
     private void fadePart(final Part part, final float from, final float to, final int ms) {
+        final int seq = ++part.fadeSeq;
         final long t0 = SystemClock.elapsedRealtime();
         handler.post(new Runnable() {
             @Override
             public void run() {
-                if (active == null) return;
+                if (active == null || part.fadeSeq != seq) return;
                 float k = Math.min(1f, (SystemClock.elapsedRealtime() - t0) / (float) Math.max(1, ms));
                 float v = from + (to - from) * k;
                 try {

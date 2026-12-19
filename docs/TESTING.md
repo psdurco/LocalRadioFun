@@ -781,3 +781,77 @@ hora: arquivo gerado 2342_pt.wav (167492 B, pt_BR, pitch=1.0899999, rate=1.04) t
       `18:30:08.156 vinheta depois`. No TTS used.
   - No app change was needed (same v0.11.0 APK); the 30/60-min slots reuse the
     `:00`/`:30` files already covered by the pack.
+
+## 23. v0.12.0 — no gaps in the spoken-time announcement (pre-load + 1 s crossfade)
+
+- **Cause found on the TV Box logs (v0.11.0)**: the greeting ended at
+  17:30:06.246 but the hour only started at 17:30:08.676 — a 2.4 s hole.
+  Log: `17:30:06.224 vinheta depois da hora sorteada durante a fala: "Vinheta
+  neutra 9" (11833 ms; preparada em 2399 ms ...)` — the draw + `prepareTrack`
+  (which called `VolumeNormalizer.gainForTrack` for a track not yet measured,
+  decoding its audio on the main thread) blocked the start of the hour. A
+  second quiet hole (~0.5 s) was heard after the last jingle: the jingle faded
+  out over 1 s while the music was still ducked at 15%, and the duck was only
+  released at `finishPlan`.
+- **Fixes (v0.12.0)**:
+  - the after-hour jingle is drawn at **pre-load time** (`buildPlan`) and every
+    normalizer gain is measured in the **background** (`prewarmGains` on the
+    TTS executor); `prepareTrack/prepareFile` only use those pre-measured
+    gains; players are prepared 15 s before the slot (and again right after
+    the previous announcement), so nothing blocks at the slot;
+  - **1 s crossfade**: the next part starts when 1 s remains of the current one
+    (`CROSSFADE_LEAD_MS=1000`, parts < 1.35 s keep 350 ms solo), fade-out of
+    the current over the lead, fade-in (≤300 ms) of the next;
+  - **duck release** at the start of the last part's fade-out
+    (`hora: ultima parte em fade-out; musica voltando (duck off)`); next slot
+    prepared 700 ms after the end.
+- **Emulator (Android TV 11, release 0.12.0, pt-BR, emulator library rebuilt:
+  25 MP3 + 192 hour WAVs)**:
+  - Slot 18:10 (hour file `18_10.wav`): `18:09:45.491 vinheta depois da hora
+    sorteada no pre-carregamento: "Vinheta neutra 7"`; `18:09:45.616 ganhos do
+    slot 18:10 pre-medidos em 125 ms (background: bip=1.12, saudacao=0.74,
+    hora=1.01, depois=0.73)`; `18:09:46.004 pre-carregado slot 18:10
+    (bip="Hora certa", saudacao="Boa noite", hora=arquivo da pasta
+    18_10.wav, vinheta depois="Vinheta neutra 7")`. At 18:10:00.007 bip
+    (2743 ms) → saudação started 18:10:01.754 (= 2743−1000 ms later) →
+    hour `18_10.wav` (2096 ms) started 18:10:04.125 (= 3370−1000 ms later) →
+    after jingle (6348 ms) started 18:10:05.221 (= 2096−1000 ms later).
+    `18:10:11.574 aviso concluido`, `18:10:12.312` next slot drawn,
+    `18:10:12.391 ganhos ... 79 ms`, duck off before the prepare.
+  - **Audio check (host sink monitor, 48 kHz, parecord)**: before the fix
+    (v0.11.0 behavior, `chain1.wav`) the last second of the chain dropped to
+    −39…−41.6 dB (5 × 50 ms blocks) vs a local median of −25.9 dB (the quiet
+    hole). After the fix (`chain2.wav`, same setup, slot 18:20) the 50 ms RMS
+    over the whole chain window never went below **−28.5 dB** (p10 −21.1,
+    median −16.8) apart from isolated 50 ms speech closures; the end of the
+    chain shows −18…−21 dB — the music coming back during the last fade-out
+    (`18:20:10.752 ultima parte em fade-out; musica voltando (duck off)`;
+    `18:20:11.758 aviso 18:20 concluido; pre-carregando o proximo (18:30)`).
+  - Slot 18:21 (TTS path, interval 1): `1821_pt_h.wav` generated 18:20:40;
+    `18:20:47.215` drawn "Vinheta neutra 10", `ganhos ... 82 ms`, pre-loaded;
+    18:21:00.234 announce; bip → saudação at 01.978 → TTS hour at 04.348 →
+    after at 06.423 (each exactly 1000 ms before the previous part's end).
+  - Slot 18:22 (`jingleAfter=false`): plan `vinheta depois=desligada`, chain
+    bip → saudação → TTS `1822_pt_h.wav` (3215 ms, started 18:22:04.547) →
+    `18:22:06.762 ultima parte em fade-out; musica voltando (duck off)` +
+    `duck desligado` → `18:22:07.767 aviso concluido` → next TTS generated.
+- **TV Box TX9** (`192.0.2.70`, Android 13, release 0.12.0 installed over
+  0.11.0): user config kept (`enabled=true`, `interval=30`,
+  `jingleFolder=Vinhetas/Neutras`, `hourFolder=Vinhetas/Hora Certa`,
+  `jingleHora=.../Hora certa.mp3`, greeting jingles, `jingleAfter=true`,
+  `musicFolder=Musicas`, 242 tracks, pool 228). Live test with interval
+  temporarily set to 1: `17:43:45.534 vinheta depois da hora sorteada no
+  pre-carregamento: "Vinheta neutra 1"`; `17:43:45.569 ganhos do slot 17:44
+  pre-medidos em 32 ms (background: ...)`; `17:43:46.215 pre-carregado slot
+  17:44 (bip="Hora certa", saudacao="Boa tarde", hora=TTS 1744_pt_h.wav,
+  vinheta depois="Vinheta neutra 1")`; `17:44:00.513 anunciando 17:44 ...;
+  tudo pre-carregado`; bip 17:44:00.526 → saudação 17:44:02.280 → TTS hour
+  17:44:04.637 → jingle after 17:44:06.259 (each 1000 ms before the previous
+  end); `17:44:13.332 ultima parte em fade-out; musica voltando (duck off)`;
+  `17:44:14.414 aviso 17:44 concluido; pre-carregando o proximo (17:45)`;
+  `17:44:15.146` next slot drawn + gains 10 ms. Interval restored to 30
+  afterwards (`next 18:00 · folder 18_00.wav`).
+- **Artifacts**: `apk/LRF-v0.12.0-release.apk` (647,298 B, sha256
+  `63c25af8...009311`, same release key) + `apk/LRF-v0.12.0-debug.apk`
+  (785,961 B, sha256 `2423da9c...af1857`) + `apk/SHA256SUMS`; screenshots
+  refreshed in English for v0.12.0 (03, 04, 05, 08, 09, 10).

@@ -13,7 +13,7 @@ one-click developer mode and one-click static IP — designed for a device
 connected to a low-power FM transmitter.
 
 [![Android](https://img.shields.io/badge/Android-5.0%2B-3DDC84?logo=android&logoColor=white)](#requirements)
-[![Version](https://img.shields.io/badge/version-0.11.0-FFB020)](#download)
+[![Version](https://img.shields.io/badge/version-0.12.0-FFB020)](#download)
 [![APK size](https://img.shields.io/badge/APK-~0.6%20MB-FFB020)](#download)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Author](https://img.shields.io/badge/author-Paulo%20S.%20Durço-FFB020)](https://github.com/psdurco)
@@ -65,7 +65,7 @@ local player and web playlist instead.
 5. **Web client served by the APK** — HTML5 + CSS3 + JavaScript, no external
    libraries, fully offline. Card order: **Add music**, **Now playing**,
    **Playlist**; plus the **DJ** tab when DJ mode is enabled. The footer shows
-   the app version (`v0.11.0`) together with the project credits.
+   the app version (`v0.12.0`) together with the project credits.
 6. **Dj name and queue** — the visitor types a name (saved in the browser);
    every queued song carries the DJ name (`<song> - DJ <name>`). Songs are
    appended to the FIFO queue; the playlist has **no removal** (each song
@@ -259,14 +259,17 @@ local player and web playlist instead.
   7 minutos"). Chain: **Time jingle (beep)** (e.g. `Hora certa.mp3`) → greeting
   jingle per period (morning 5–11, afternoon 12–17, evening 18–4), when set →
   hour file/TTS → when **Jingle after the time** is on, a random jingle from
-  the jingles folder drawn **while the hour is being spoken** and prepared in
-  its own `MediaPlayer` (4–6 ms measured) so it plays right after the hour
-  without a gap (toggle off: nothing after the hour). Beep, greeting and hour
-  are pre-loaded 15 s before the slot and again right after the previous
-  announcement finishes; the parts run with fade-in/out, normalized and at
-  **80% volume**, while `PlaybackEngine.setDucked` drops the music to **15%**.
-  Graceful fallback when no TTS engine/language exists (`ttsUnavailable` in
-  `/api/state`, only relevant when no hour file is present).
+  the jingles folder. **Everything is pre-loaded before the announcement
+  starts** (the jingle after is drawn at pre-load; normalizer gains are
+  measured in a background thread), and each part starts **1 s before the end
+  of the current one** (crossfade: fade-out on the current, 300 ms fade-in on
+  the next; short hour files keep 350 ms solo) — no gaps between beep,
+  greeting, hour and jingle. The music duck (15%) is released as soon as the
+  last part begins its fade-out, so the music comes back while the jingle
+  fades out. Parts run normalized at **80% volume**; `PlaybackEngine.setDucked`
+  drops the music to **15%**. Graceful fallback when no TTS engine/language
+  exists (`ttsUnavailable` in `/api/state`, only relevant when no hour file is
+  present).
 - **Volume normalizer**: `VolumeNormalizer` measures RMS dBFS (three 4 s
   windows via `MediaExtractor`/`MediaCodec` for MP3, direct PCM read for WAV),
   targets -16 dBFS and caches results by id+size. Attenuation goes into
@@ -298,9 +301,9 @@ local player and web playlist instead.
 
 Ready-to-use APKs are committed in this repository:
 
-- [`apk/LRF-v0.11.0-release.apk`](apk/LRF-v0.11.0-release.apk) — release build,
+- [`apk/LRF-v0.12.0-release.apk`](apk/LRF-v0.12.0-release.apk) — release build,
   signed with the project release key.
-- [`apk/LRF-v0.11.0-debug.apk`](apk/LRF-v0.11.0-debug.apk) — debug build for
+- [`apk/LRF-v0.12.0-debug.apk`](apk/LRF-v0.12.0-debug.apk) — debug build for
   tests and sideload experiments.
 - [`apk/SHA256SUMS`](apk/SHA256SUMS) — checksums of both APKs.
 
@@ -375,9 +378,9 @@ declared in the manifest.
 
 ```bash
 # installs, grants permissions, sets as home and (Android 12+) grants the HOME role
-tools/tvbox_setup.sh apk/LRF-v0.11.0-release.apk
+tools/tvbox_setup.sh apk/LRF-v0.12.0-release.apk
 # on Android 10+ add --wifi-off to also run `adb shell svc wifi disable`
-tools/tvbox_setup.sh apk/LRF-v0.11.0-release.apk --wifi-off
+tools/tvbox_setup.sh apk/LRF-v0.12.0-release.apk --wifi-off
 ```
 
 The script runs:
@@ -456,7 +459,7 @@ layout tested from 320 px to 1920 px wide (single column below 880 px).
   folder rows with MP3/WAV counts, song rows, search box, **Use this folder**
   and **Clear**).
 - **Refresh** re-indexes the library. Footer shows the app version (e.g.
-  `· v0.11.0`) together with the author links.
+  `· v0.12.0`) together with the author links.
 
 ### DJ mode — how to use
 
@@ -526,18 +529,22 @@ path, file name or title.)
    right after it; without a greeting jingle the TTS speaks a greeting plus
    the hours ("Good evening! The time is 6:07 PM!" / "Boa noite! São 6 horas e
    7 minutos!").
-4. **Jingle after the time**: with the toggle on, **while the hour is being
-   spoken** the app draws a **random jingle from the jingles folder** (never
-   repeating the beep or the greeting jingle that just played) and prepares it
-   in its own `MediaPlayer` (measured 4–6 ms), so it starts right after the
-   hour with no gap. With the toggle off, nothing plays after the hour.
-5. **Mix levels**: the announcement runs on top of the music with fades —
-   **music at 15%** and **hour file / TTS / jingles at 80%** (plus the
-   loudness normalizer). Beep, greeting and hour are prepared in their own
-   `MediaPlayer`s **15 s before the slot and again right after the previous
-   announcement ends**, so there is no silent gap and the next slot is ready
-   in advance. The greeting jingle options also exist on the TV under
-   **Settings → Spoken time — greeting jingles**.
+4. **Jingle after the time**: with the toggle on, the app draws a **random
+   jingle from the jingles folder** (never repeating the beep or the greeting
+   jingle) and **pre-loads it before the announcement starts**, so it enters
+   right after the hour with no gap (a 1 s crossfade). With the toggle off,
+   nothing plays after the hour.
+5. **Mix levels and timing**: the announcement runs on top of the music with
+   fades — **music at 15%** and **hour file / TTS / jingles at 80%** (plus the
+   loudness normalizer). Everything (beep, greeting, hour, jingle after) is
+   drawn, gain-measured (in a background thread) and prepared in its own
+   `MediaPlayer` **15 s before the slot and again right after the previous
+   announcement ends**, so nothing blocks playback at the slot. Each part
+   starts **1 s before the end of the current one** (short hour files keep at
+   least 350 ms solo), with fade-out of the current and fade-in of the next;
+   the music duck is released as soon as the last part starts its fade-out.
+   The greeting jingle options also exist on the TV under **Settings → Spoken
+   time — greeting jingles**.
 6. **TTS engine dependency** (only when no hour file exists): Android needs a
    Text-to-Speech engine installed. Many TV boxes ship without one (LRF shows
    "No speech engine on this device" / `ttsUnavailable: true`). Install

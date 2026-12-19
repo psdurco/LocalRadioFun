@@ -3,6 +3,33 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [SemVer](https://semver.org/).
 
+## [0.12.0] — 2026-12-19
+
+### Fixed
+- **No silent gaps in the spoken-time announcement.** Three causes were found
+  in the recorded logs and fixed:
+  - the after-hour jingle used to be drawn and prepared when the hour started
+    — on the TV Box its loudness-normalizer measurement took up to 2.4 s on
+    the main thread, freezing the start of the hour right after the greeting.
+    Now the after-hour jingle is **drawn at pre-load time**, and all normalizer
+    measurements run **in a background thread** during pre-load; the players
+    are prepared 15 s before the slot (and right after the previous
+    announcement), so nothing blocks playback at the slot;
+  - **1 s crossfade between parts**: the next part (beep → greeting → hour →
+    jingle after) starts **when 1 s of the current part remains**
+    (`CROSSFADE_LEAD_MS = 1000`; parts shorter than 1.35 s keep at least
+    350 ms solo), with fade-out of the current part over the lead and fade-in
+    (300 ms max) of the next one — same idea as the music crossfade;
+  - **duck release moved earlier**: the music (at 15% during the announcement)
+    starts fading back to 100% **as soon as the last part begins its
+    fade-out**, instead of after it ends, removing the ~0.5 s quiet hole heard
+    after the last jingle; the next slot is prepared 700 ms after the end (the
+    duck ramp runs first).
+- Web hint "Jingle after the time" updated (drawn and pre-loaded before the
+  announcement starts; enters after the hour in a crossfade).
+- Screenshots refreshed for v0.12.0; bumped to versionCode 16 /
+  versionName 0.12.0.
+
 ## [0.11.0] — 2026-12-19
 
 ### Added
