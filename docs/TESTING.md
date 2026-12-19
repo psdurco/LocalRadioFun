@@ -738,3 +738,14 @@ hora: arquivo gerado 2342_pt.wav (167492 B, pt_BR, pitch=1.0899999, rate=1.04) t
   `334b7e0d...c5903`, apksigner cert `53:ca:4e:10...f8e9`),
   `apk/LRF-v0.11.0-debug.apk` (783,963 B, sha256 `922169a8...a1d6c`) and
   `apk/SHA256SUMS`.
+- **Media sync on the TX9 after v0.11.0** (19/12): the app was already 0.11.0,
+  but two media sets were still missing on the TV Box: `Musicas/Love Songs`
+  (6 MP3, from the GatSw5d3eKY video) and `Vinhetas/Neutras/Vinheta neutra
+  4..10.mp3` (7 MP3, from the 3UqhXflFflU pack). Copied with `adb push`
+  (Wi-Fi; the 51 MB Love Songs set needed two runs, ~0.2–0.3 MB/s), then
+  `content call --method scan_volume` + `POST /api/rescan`: `/api/state`
+  showed version 0.11.0, 242 tracks, `musicFolder=internal/Musicas` →
+  `randomPool 228`, `afterCandidates 14`; `/api/browse` listed `Love Songs`
+  (6 MP3), `Neutras` (10 MP3), `Hora Certa` (1 MP3 · 24 WAV); the HTML client
+  showed `Musicas · 228 MP3`, `Vinhetas · 14 MP3 · 24 WAV` and all 6 Love
+  Songs tracks with "+ Adicionar".
