@@ -662,7 +662,7 @@ hora: arquivo gerado 2342_pt.wav (167492 B, pt_BR, pitch=1.0899999, rate=1.04) t
   `internal/Musicas/Rock 70 80 90/track_15.mp3`; the TV screen shows
   `LRF — Local Radio Fun · v0.10.0` and `http://192.0.2.70:8090`.
 
-## 22. v0.11.0 — 24 spoken hour files, beep → greeting → hour → jingle drawn during the hour
+## 22. v0.11.0 — 192 spoken hour files (all 10/15/30/60-min slots), beep → greeting → hour → jingle drawn during the hour
 
 - **Hour files**: 24 full-hour voice files generated locally with XTTS-v2
   (bright female pt-BR reference, `ref_francisca_bright.wav`, speed 1.05/1.08,
@@ -749,3 +749,35 @@ hora: arquivo gerado 2342_pt.wav (167492 B, pt_BR, pitch=1.0899999, rate=1.04) t
   (6 MP3), `Neutras` (10 MP3), `Hora Certa` (1 MP3 · 24 WAV); the HTML client
   showed `Musicas · 228 MP3`, `Vinhetas · 14 MP3 · 24 WAV` and all 6 Love
   Songs tracks with "+ Adicionar".
+- **Complete hour-file pack for every preset interval** (19/12, same day):
+  168 more files generated for minutes `:10`, `:15`, `:20`, `:30`, `:40`,
+  `:45`, `:50` of all 24 hours — **192 WAV in total** (`HH_00.wav` … from the
+  first round plus `<Hora> e <minutos> minutos!`, e.g. `00_15.wav`
+  "Meia-noite e quinze minutos!", `12_45.wav` "Meio-dia e quarenta e cinco
+  minutos!", `18_10.wav` "Seis horas e dez minutos!") — 24 kHz mono PCM16,
+  0.77–2.88 s, same XTTS-v2 female voice and post-processing. whisper.cpp
+  validated 168/168 new files (digits accepted for numbers); a full re-check
+  of all 192 files confirmed format (24 kHz/mono/16-bit), durations and
+  content; coverage script: slots for intervals 10, 15, 30 and 60 min →
+  `missing=[]` for all of them.
+  - Copied to the TX9 (tar over adb: 168 files, 15.8 MB, ~128 s; extracted in
+    `/sdcard/Vinhetas/Hora Certa/`; 192 WAV + 1 MP3 there). After
+    `scan_volume` + `POST /api/rescan`: `/api/state` `hourFiles: 192`,
+    `next 16:00 · folder 16_00.wav` (user's 60-min setting), browse `Hora
+    Certa · 1 MP3 · 192 WAV`. Emulator also updated (`hourFiles: 192`).
+  - Live emulator runs (release 0.11.0, clock set for the slot):
+    • interval **10 min**, slot 18:10 → `18:09:45 pre-carregado slot 18:10
+      (bip="Hora certa", saudacao="Boa noite", hora=arquivo da pasta
+      18_10.wav, ...)`; `18:10:00.366 anunciando 18:10`; bip 2743 ms → `Boa
+      noite` 3370 ms → `18:10:06.447 vinheta depois sorteada durante a fala:
+      "Boa tarde" (3344 ms; preparada em 7 ms)` + `hora 18_10.wav (2096 ms)` →
+      `18:10:08.582 vinheta depois "Boa tarde"` → `18:10:11.935 concluido,
+      pre-carregando 18:20` → `pre-carregado slot 18:20 (... arquivo da pasta
+      18_20.wav ...)`. No TTS used.
+    • interval **15 min**, slot 18:30 → `pre-carregado slot 18:30 (... hora=
+      arquivo da pasta 18_30.wav ...)`; `18:30:00.070 anunciando 18:30`; bip
+      2743 ms → `Boa noite` 3370 ms → `18:30:06.158 sorteada "Vinheta neutra
+      3" (11781 ms; preparada em 5 ms)` + `hora 18_30.wav (1970 ms)` →
+      `18:30:08.156 vinheta depois`. No TTS used.
+  - No app change was needed (same v0.11.0 APK); the 30/60-min slots reuse the
+    `:00`/`:30` files already covered by the pack.

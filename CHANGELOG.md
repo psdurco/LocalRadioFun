@@ -6,11 +6,13 @@ and the project uses [SemVer](https://semver.org/).
 ## [0.11.0] — 2026-12-19
 
 ### Added
-- **24 pre-recorded hour files** for the full-hour slots: `00_00.wav` ("Meia-
-  noite!"), `01_00.wav` … `11_00.wav` ("Uma hora!" … "Onze horas!"),
-  `12_00.wav` ("Meio-dia!"), `13_00.wav` … `23_00.wav` (12-hour Brazilian
-  style, voice only, no greeting) — generated with the local XTTS-v2 female
-  voice and verified with whisper.cpp; stored outside git under
+- **192 pre-recorded hour files** covering every slot of the 10, 15, 30 and
+  60-minute presets: `HH_00.wav` ("Meia-noite!", "Uma hora!", "Duas horas!",
+  …, "Meio-dia!", …, "Onze horas!") plus `HH_10`, `HH_15`, `HH_20`, `HH_30`,
+  `HH_40`, `HH_45`, `HH_50` (`<Hora> e <minutos> minutos!`, e.g. `18_10.wav`
+  "Seis horas e dez minutos!", `00_15.wav` "Meia-noite e quinze minutos!") —
+  12-hour Brazilian style, voice only, no greeting — generated with the local
+  XTTS-v2 female voice and verified with whisper.cpp; stored outside git under
   `playlist/Vinhetas/Hora Certa/` next to the `Hora certa.mp3` beep.
 - **Spoken time chain reordered (v0.11.0)**: the **Time jingle (beep)**
   (`jingleHora`, e.g. `Vinhetas/Hora Certa/Hora certa.mp3`) plays **first**,

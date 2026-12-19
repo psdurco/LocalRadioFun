@@ -118,10 +118,13 @@ local player and web playlist instead.
     **while the hour is being spoken** and already prepared so it starts right
     after the hour with no gap (toggle off: nothing after the hour).
     **Hour files first**: a configured hour files folder with
-    `HH_MM.wav`/`HH_MM.mp3` (full-hour files such as `00_00.wav`
-    "Meia-noite!", `14_00.wav`, or 24-hour 12-hour-style) plays that file and
-    **no TTS is used**; missing files fall back to the device TTS (initialized
-    on demand), following the device timezone and locale. The announcement is
+    `HH_MM.wav`/`HH_MM.mp3` plays that file and **no TTS is used** — the
+    complete pack has **192 files** (`HH_00` … e.g. `00_00.wav`
+    "Meia-noite!", `14_00.wav` "Duas horas!", plus `HH_10`, `HH_15`,
+    `HH_20`, `HH_30`, `HH_40`, `HH_45`, `HH_50` "<Hora> e <minutos>
+    minutos!"), covering **every slot of the 10/15/30/60-minute presets**;
+    missing files fall back to the device TTS (initialized on demand),
+    following the device timezone and locale. The announcement is
     mixed on top of the music: **music ducked to 15%**, **hour file / TTS /
     jingles at 80%**, with fades; beep, greeting and hour are **pre-loaded in
     their own players** (15 s before the slot and again as soon as the
@@ -243,9 +246,12 @@ local player and web playlist instead.
   `.txt` with `nome:`/`name:`, `inicio:`/`start:` and one track per line
   (legacy `fim:`/`end:` lines are ignored).
 - **Time announcer**: hour source is an **hour files folder**: `HH_MM.wav` or
-  `HH_MM.mp3` (e.g. `00_00.wav` "Meia-noite!", `14_00.wav`) is loaded and
-  played when present, in its own pre-loaded `MediaPlayer`; **no TTS is
-  initialized or used** in that case. Only when the file for the slot is
+  `HH_MM.mp3` (e.g. `00_00.wav` "Meia-noite!", `14_00.wav`, `18_10.wav`
+  "Seis horas e dez minutos!") is loaded and played when present, in its own
+  pre-loaded `MediaPlayer`; **no TTS is initialized or used** in that case.
+  The complete pack has 192 files (`:00`, `:10`, `:15`, `:20`, `:30`, `:40`,
+  `:45`, `:50` for all 24 hours) covering every slot of the 10/15/30/60 min
+  presets. Only when the file for the slot is
   missing LRF falls back to `TextToSpeech.synthesizeToFile` (system engine,
   device locale/timezone), which writes small WAV slots under `files/time/`
   and reuses them. Greeting by period of day; pitch/rate vary gently by period
@@ -505,6 +511,13 @@ path, file name or title.)
    and **the TTS engine is not initialized/used**. Only when the file is
    missing LRF falls back to the device TTS. The picker accepts folders that
    only contain `.wav` files (the folder row shows `0 MP3 · N WAV`).
+   **Complete pack for all intervals**: 192 files — every hour at `:00`
+   (`00_00.wav` "Meia-noite!", `01_00.wav` "Uma hora!", `12_00.wav`
+   "Meio-dia!", …) plus `:10`, `:15`, `:20`, `:30`, `:40`, `:45` and `:50`
+   (`<Hora> e <minutos> minutos!`, e.g. `18_10.wav` "Seis horas e dez
+   minutos!", `00_15.wav` "Meia-noite e quinze minutos!"). This covers every
+   slot of the **10, 15, 30 and 60 min** presets, so with the pack installed
+   the announcements never use TTS.
 3. In the same card set the **Jingles folder** (library folder, subfolders
    included, e.g. `Vinhetas`), choose the **Time jingle (beep)** (e.g.
    `Vinhetas/Hora Certa/Hora certa.mp3` — it plays first, before the greeting
