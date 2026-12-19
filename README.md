@@ -13,7 +13,7 @@ one-click developer mode and one-click static IP — designed for a device
 connected to a low-power FM transmitter.
 
 [![Android](https://img.shields.io/badge/Android-5.0%2B-3DDC84?logo=android&logoColor=white)](#requirements)
-[![Version](https://img.shields.io/badge/version-0.10.0-FFB020)](#download)
+[![Version](https://img.shields.io/badge/version-0.11.0-FFB020)](#download)
 [![APK size](https://img.shields.io/badge/APK-~0.6%20MB-FFB020)](#download)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Author](https://img.shields.io/badge/author-Paulo%20S.%20Durço-FFB020)](https://github.com/psdurco)
@@ -65,7 +65,7 @@ local player and web playlist instead.
 5. **Web client served by the APK** — HTML5 + CSS3 + JavaScript, no external
    libraries, fully offline. Card order: **Add music**, **Now playing**,
    **Playlist**; plus the **DJ** tab when DJ mode is enabled. The footer shows
-   the app version (`v0.10.0`) together with the project credits.
+   the app version (`v0.11.0`) together with the project credits.
 6. **Dj name and queue** — the visitor types a name (saved in the browser);
    every queued song carries the DJ name (`<song> - DJ <name>`). Songs are
    appended to the FIFO queue; the playlist has **no removal** (each song
@@ -109,22 +109,25 @@ local player and web playlist instead.
     makes it selectable again.
 11. **Spoken time** — optional announcements every 1–120 minutes (presets
     10/15/30/60 min), configured in the web **DJ mode** tab (checkbox,
-    interval, hour files folder, jingles folder, time jingle and the
-    **Jingle after the time** toggle). **Hour files first**: if the configured
-    hour files folder contains `HH_MM.wav` or `HH_MM.mp3` (e.g. `14_00.wav`)
-    for that slot, that file is played and **no TTS is used**; only when the
-    file does not exist LRF falls back to the device TTS engine (initialized
-    on demand), following the device timezone and locale with a friendly
-    greeting and lively pitch/rate variation. The announcement is mixed on
-    top of the music: **music ducked to 15%**, **hour file / TTS / jingles at
-    80%**, with fades. The hour file, the before jingle and the after jingle
-    are **pre-loaded in their own players** (15 s before the slot and again
-    as soon as the previous announcement ends), so the radio never goes
-    silent; each part plays in sequence: optional greeting jingle (morning /
-    afternoon / evening) → hour file or TTS → optional **jingle after the
-    time** (a random jingle from the jingles folder when the toggle is on,
-    or the fixed **Time jingle** otherwise). Requires a local TTS engine
-    only when hour files are missing (eSpeak NG works offline; setup below).
+    interval, hour files folder, jingles folder, **Time jingle (beep)**, the
+    morning/afternoon/evening greeting jingles and the **Jingle after the
+    time** toggle). **Chain**: (1) the **Time jingle (beep)** (e.g.
+    `Vinhetas/Hora Certa/Hora certa.mp3`) → (2) the **greeting jingle** of
+    the period, when configured → (3) the **hour** and → (4) when **Jingle
+    after the time** is on, a **random jingle from the jingles folder** drawn
+    **while the hour is being spoken** and already prepared so it starts right
+    after the hour with no gap (toggle off: nothing after the hour).
+    **Hour files first**: a configured hour files folder with
+    `HH_MM.wav`/`HH_MM.mp3` (full-hour files such as `00_00.wav`
+    "Meia-noite!", `14_00.wav`, or 24-hour 12-hour-style) plays that file and
+    **no TTS is used**; missing files fall back to the device TTS (initialized
+    on demand), following the device timezone and locale. The announcement is
+    mixed on top of the music: **music ducked to 15%**, **hour file / TTS /
+    jingles at 80%**, with fades; beep, greeting and hour are **pre-loaded in
+    their own players** (15 s before the slot and again as soon as the
+    previous announcement ends), so the radio never goes silent. Requires a
+    local TTS engine only when hour files are missing (eSpeak NG works
+    offline; setup below).
 12. **Uniform loudness** — `VolumeNormalizer` measures the RMS level of each
     MP3/WAV and brings music, jingles and TTS voice to the same target
     (-16 dBFS), using pre-gain and `LoudnessEnhancer` when a boost is needed.
@@ -240,23 +243,24 @@ local player and web playlist instead.
   `.txt` with `nome:`/`name:`, `inicio:`/`start:` and one track per line
   (legacy `fim:`/`end:` lines are ignored).
 - **Time announcer**: hour source is an **hour files folder**: `HH_MM.wav` or
-  `HH_MM.mp3` (e.g. `14_00.wav`) is loaded and played when present, in its own
-  pre-loaded `MediaPlayer`; **no TTS is initialized or used** in that case.
-  Only when the file for the slot is missing LRF falls back to
-  `TextToSpeech.synthesizeToFile` (system engine, device locale/timezone),
-  which writes small WAV slots under `files/time/` and reuses them. Greeting
-  by period of day; pitch/rate vary gently by period and slot; in Portuguese
-  uses Brazilian 12-hour spoken style ("São 11 horas e 7 minutos"). Optional
-  greeting jingle per period (morning 5–11, afternoon 12–17, evening 18–4) is
-  played first. After the hour, with **Jingle after the time** on, a random
-  jingle from the jingles folder is played (or the fixed **Time jingle** when
-  the toggle is off). All three parts (greeting jingle, hour file/TTS, jingle
-  after) are pre-loaded 15 s before the slot and again right after the
-  previous announcement finishes; they run with fade-in/out on their own
-  `MediaPlayer`s, normalized and at **80% volume**, while
-  `PlaybackEngine.setDucked` drops the music to **15%**. Graceful fallback
-  when no TTS engine/language exists (`ttsUnavailable` in `/api/state`, only
-  relevant when no hour file is present).
+  `HH_MM.mp3` (e.g. `00_00.wav` "Meia-noite!", `14_00.wav`) is loaded and
+  played when present, in its own pre-loaded `MediaPlayer`; **no TTS is
+  initialized or used** in that case. Only when the file for the slot is
+  missing LRF falls back to `TextToSpeech.synthesizeToFile` (system engine,
+  device locale/timezone), which writes small WAV slots under `files/time/`
+  and reuses them. Greeting by period of day; pitch/rate vary gently by period
+  and slot; in Portuguese uses Brazilian 12-hour spoken style ("São 11 horas e
+  7 minutos"). Chain: **Time jingle (beep)** (e.g. `Hora certa.mp3`) → greeting
+  jingle per period (morning 5–11, afternoon 12–17, evening 18–4), when set →
+  hour file/TTS → when **Jingle after the time** is on, a random jingle from
+  the jingles folder drawn **while the hour is being spoken** and prepared in
+  its own `MediaPlayer` (4–6 ms measured) so it plays right after the hour
+  without a gap (toggle off: nothing after the hour). Beep, greeting and hour
+  are pre-loaded 15 s before the slot and again right after the previous
+  announcement finishes; the parts run with fade-in/out, normalized and at
+  **80% volume**, while `PlaybackEngine.setDucked` drops the music to **15%**.
+  Graceful fallback when no TTS engine/language exists (`ttsUnavailable` in
+  `/api/state`, only relevant when no hour file is present).
 - **Volume normalizer**: `VolumeNormalizer` measures RMS dBFS (three 4 s
   windows via `MediaExtractor`/`MediaCodec` for MP3, direct PCM read for WAV),
   targets -16 dBFS and caches results by id+size. Attenuation goes into
@@ -288,9 +292,9 @@ local player and web playlist instead.
 
 Ready-to-use APKs are committed in this repository:
 
-- [`apk/LRF-v0.10.0-release.apk`](apk/LRF-v0.10.0-release.apk) — release build,
+- [`apk/LRF-v0.11.0-release.apk`](apk/LRF-v0.11.0-release.apk) — release build,
   signed with the project release key.
-- [`apk/LRF-v0.10.0-debug.apk`](apk/LRF-v0.10.0-debug.apk) — debug build for
+- [`apk/LRF-v0.11.0-debug.apk`](apk/LRF-v0.11.0-debug.apk) — debug build for
   tests and sideload experiments.
 - [`apk/SHA256SUMS`](apk/SHA256SUMS) — checksums of both APKs.
 
@@ -365,9 +369,9 @@ declared in the manifest.
 
 ```bash
 # installs, grants permissions, sets as home and (Android 12+) grants the HOME role
-tools/tvbox_setup.sh apk/LRF-v0.10.0-release.apk
+tools/tvbox_setup.sh apk/LRF-v0.11.0-release.apk
 # on Android 10+ add --wifi-off to also run `adb shell svc wifi disable`
-tools/tvbox_setup.sh apk/LRF-v0.10.0-release.apk --wifi-off
+tools/tvbox_setup.sh apk/LRF-v0.11.0-release.apk --wifi-off
 ```
 
 The script runs:
@@ -446,7 +450,7 @@ layout tested from 320 px to 1920 px wide (single column below 880 px).
   folder rows with MP3/WAV counts, song rows, search box, **Use this folder**
   and **Clear**).
 - **Refresh** re-indexes the library. Footer shows the app version (e.g.
-  `· v0.10.0`) together with the author links.
+  `· v0.11.0`) together with the author links.
 
 ### DJ mode — how to use
 
@@ -502,21 +506,24 @@ path, file name or title.)
    missing LRF falls back to the device TTS. The picker accepts folders that
    only contain `.wav` files (the folder row shows `0 MP3 · N WAV`).
 3. In the same card set the **Jingles folder** (library folder, subfolders
-   included, e.g. `Vinhetas`) and choose one MP3 per period — **Good morning**,
-   **Good afternoon**, **Good evening**. With a jingle set, the jingle plays
-   first and the hour voice/file plays after it; without a jingle the TTS
-   speaks a greeting plus the hours ("Good evening! The time is 6:07 PM!" /
-   "Boa noite! São 6 horas e 7 minutos!").
-4. **Jingle after the time**: with the toggle on, after the hour a **random
-   jingle from the jingles folder** is drawn (never repeating the greeting
-   jingle that just played); with the toggle off, the fixed **Time jingle**
-   picked below plays, if any.
+   included, e.g. `Vinhetas`), choose the **Time jingle (beep)** (e.g.
+   `Vinhetas/Hora Certa/Hora certa.mp3` — it plays first, before the greeting
+   and the hour) and one MP3 per period — **Good morning**, **Good afternoon**,
+   **Good evening**. With a greeting jingle set, the hour voice/file plays
+   right after it; without a greeting jingle the TTS speaks a greeting plus
+   the hours ("Good evening! The time is 6:07 PM!" / "Boa noite! São 6 horas e
+   7 minutos!").
+4. **Jingle after the time**: with the toggle on, **while the hour is being
+   spoken** the app draws a **random jingle from the jingles folder** (never
+   repeating the beep or the greeting jingle that just played) and prepares it
+   in its own `MediaPlayer` (measured 4–6 ms), so it starts right after the
+   hour with no gap. With the toggle off, nothing plays after the hour.
 5. **Mix levels**: the announcement runs on top of the music with fades —
    **music at 15%** and **hour file / TTS / jingles at 80%** (plus the
-   loudness normalizer). Hour file and jingles are prepared in their own
+   loudness normalizer). Beep, greeting and hour are prepared in their own
    `MediaPlayer`s **15 s before the slot and again right after the previous
    announcement ends**, so there is no silent gap and the next slot is ready
-   in advance. The same jingle options exist on the TV under
+   in advance. The greeting jingle options also exist on the TV under
    **Settings → Spoken time — greeting jingles**.
 6. **TTS engine dependency** (only when no hour file exists): Android needs a
    Text-to-Speech engine installed. Many TV boxes ship without one (LRF shows
@@ -533,9 +540,10 @@ path, file name or title.)
      com.reecedunn.espeak` (and grant
      `android.permission.WRITE_SECURE_SETTINGS` to LRF if you want the
      Settings button to run without root).
-7. At the slot boundary LRF plays the chain (greeting jingle → hour file / TTS
-   → jingle after the time) over the ducked music and immediately pre-loads
-   the next slot. `POST /api/state` reports the `time` object: `enabled`,
+7. At the slot boundary LRF plays the chain (Time jingle beep → greeting
+   jingle → hour file / TTS → jingle after the time when enabled) over the
+   ducked music and immediately pre-loads the next slot. `POST /api/state`
+   reports the `time` object: `enabled`,
    `interval`, `next`, `nextReady`, `nextSource` (`folder` / `tts_cache` /
    `tts`), `nextFile`, `last`, `ttsReady`, `ttsUnavailable`, `zone`, `locale`,
    `dir`, `jingleFolder`, `hourFolder`, `hourFiles`, `jingleAfter`,

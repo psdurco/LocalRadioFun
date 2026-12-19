@@ -116,7 +116,7 @@
         </label>
         <span id="jingleAfterInfo" class="time-info"></span>
       </div>
-      <p class="hint" data-i18n="time_after_hint">Ligada: depois da hora falada toca uma vinheta sorteada da pasta de vinhetas. Desligada: toca a vinheta da hora certa escolhida abaixo, se houver.</p>
+      <p class="hint" data-i18n="time_after_hint">Ligada: enquanto a hora é falada, o app sorteia uma vinheta da pasta de vinhetas e já deixa preparada; ela toca logo depois da hora. Desligada: nenhuma vinheta depois da hora.</p>
       <!-- Volume do aparelho android -->
       <div class="volume-row" id="volumeRow">
         <span class="vol-ico" aria-hidden="true">🔊</span>
@@ -148,16 +148,16 @@
           <span class="pick-val" id="hourFolderVal">—</span>
           <button class="ghost" id="hourFolderPick" type="button" data-i18n="pick_folder">Escolher pasta…</button>
         </div>
-        <p class="hint" data-i18n="hour_folder_hint">Arquivos HH_MM.wav ou HH_MM.mp3 (ex.: 14_00.wav): se o arquivo do horário existir, a hora sai dele e o TTS não é usado. Sem o arquivo, o app fala pelo TTS do aparelho.</p>
+        <p class="hint" data-i18n="hour_folder_hint">Arquivos HH_MM.wav ou HH_MM.mp3 (ex.: 00_00.wav "meia-noite", 14_00.wav): se o arquivo do horário existir, a hora sai dele e o TTS não é usado. Sem o arquivo, o app fala pelo TTS do aparelho.</p>
       </div>
       <div class="pick-field">
-        <label data-i18n="jingle_hora">Vinheta da hora certa</label>
+        <label data-i18n="jingle_hora">Vinheta da hora certa (bip)</label>
         <div class="pick-row">
           <span class="pick-val" id="jingleHoraVal">—</span>
           <button class="ghost" id="jingleHoraPick" type="button" data-i18n="pick_track">Escolher vinheta…</button>
           <button class="ghost" id="jingleHoraClear" type="button" data-i18n="clear">Limpar</button>
         </div>
-        <p class="hint" data-i18n="jingle_hora_hint">Toca logo depois da hora falada. Com "Vinheta após a hora" ligada, o app sorteia uma da pasta de vinhetas no lugar desta.</p>
+        <p class="hint" data-i18n="jingle_hora_hint">Toca primeiro no aviso: é o bip/sinal da hora certa, antes da saudação e da hora falada (ex.: Vinhetas/Hora Certa/Hora certa.mp3).</p>
       </div>
       <div class="jingle-grid">
         <div class="jingle-field">

@@ -35,22 +35,27 @@ import java.util.concurrent.TimeUnit;
 /**
  * Aviso de hora falado por cima da musica (funcionalidade opcional).
  *
- * Regras (v0.10.0):
- *  - Nunca entra na playlist/fila: hora e vinhetas tocam em MediaPlayers
- *    proprios enquanto o PlaybackEngine abaixa a musica para 15% (duck com
- *    fade) e devolve o volume depois. A hora falada e as vinhetas saem a 80%.
+ * Regras (v0.11.0):
+ *  - Nunca entra na playlist/fila: o aviso toca em MediaPlayers proprios
+ *    enquanto o PlaybackEngine abaixa a musica para 15% (duck com fade) e
+ *    devolve o volume depois. A hora falada e as vinhetas saem a 80%.
+ *  - Cadeia do aviso: (1) vinheta do bip da hora certa ("Vinheta da hora
+ *    certa"/jingleHora) -> (2) vinheta de saudacao do periodo (bom dia / boa
+ *    tarde / boa noite) -> (3) hora -> (4) vinheta depois da hora: se "Vinheta
+ *    apos a hora" estiver ligada, no instante em que a hora comeca a ser
+ *    falada o app sorteia uma faixa da pasta de vinhetas e ja deixa o player
+ *    preparado (toca em seguida, sem lag).
  *  - Fonte da hora, em ordem: arquivo HH_MM.wav/.mp3 da "pasta de horas"
- *    configurada (ex.: 14_00.wav) -> WAV ja gerado pelo TTS local -> TTS do
- *    sistema (inicializado so quando realmente nao ha arquivo; nada de TTS
- *    quando os arquivos existem).
- *  - Vinheta antes da hora (por periodo: dia/tarde/noite) e, opcionalmente,
- *    "Vinheta apos a hora" (sorteia uma da pasta de vinhetas configurada) ou
- *    uma "Vinheta da hora certa" fixa. A hora e as vinhetas sao pre-carregadas
- *    (MediaPlayer.prepare) assim que o aviso anterior termina e 15 s antes do
- *    slot, para nao deixar a radio muda; cada parte toca com fade in/out.
+ *    configurada (ex.: 00_00.wav "meia-noite", 14_00.wav) -> WAV ja gerado
+ *    pelo TTS local -> TTS do sistema (inicializado so quando realmente nao ha
+ *    arquivo; nada de TTS quando os arquivos existem).
+ *  - Bip, saudacao e hora sao pre-carregados (MediaPlayer.prepare) 15 s antes
+ *    do slot e o proximo slot e preparado logo que o aviso termina, para nao
+ *    deixar a radio muda; cada parte toca com fade in/out.
  *  - O texto e o idioma da hora falada seguem o Android (Locale.getDefault()).
- *  - Habilitado, intervalo (minutos), pastas, vinheta da hora e "vinheta apos
- *    a hora" ficam em SharedPreferences e podem ser alterados por POST /api/time.
+ *  - Habilitado, intervalo (minutos), pastas, vinheta da hora certa e "vinheta
+ *    apos a hora" ficam em SharedPreferences e podem ser alterados por
+ *    POST /api/time.
  */
 public final class TimeAnnouncer {
     private static final String TAG = "LRF-Time";
@@ -134,19 +139,28 @@ public final class TimeAnnouncer {
         String desc;
     }
 
-    /** Tudo que o aviso de um slot precisa: antes -> hora -> depois. */
+    /**
+     * Tudo que o aviso de um slot precisa. Ordem (v0.11.0): bip da hora certa
+     * (Time jingle) -> saudacao do periodo (bom dia / boa tarde / boa noite) ->
+     * hora (arquivo HH_MM ou TTS) -> vinheta depois da hora (sorteada enquanto
+     * a hora esta sendo falada, quando "Vinheta apos a hora" esta ligada).
+     */
     private static final class Plan {
         long slot;
         int hour;
         int minute;
         String label;
-        Track before;
+        Track bip;        // vinheta do bip da hora certa (jingleHora)
+        Track greet;      // vinheta de saudacao do periodo (dia/tarde/noite)
         File hourFile;
         boolean hourFromFolder;
         File ttsTarget;
-        Track after;
+        Track after;      // vinheta sorteada durante a fala da hora (jingleAfter)
         String signature;
-        Part[] parts = new Part[0];
+        Part pBip;
+        Part pGreet;
+        Part pHour;
+        Part pAfter;
         int currentStage = -1;
         boolean prepared;
         Runnable fadeOut;
@@ -270,42 +284,43 @@ public final class TimeAnnouncer {
         return library.resolve(id);
     }
 
-    /**
-     * Vinheta que toca DEPOIS da hora: com "vinheta apos a hora" ligada sorteia
-     * uma faixa da pasta de vinhetas configurada; senao usa a vinheta fixa da
-     * hora certa (quando configurada).
-     */
-    private Track resolveAfter(int hour24, String excludeId) {
+    /** Vinheta do bip da hora certa (jingleHora), tocada antes da saudacao e da hora. */
+    private Track resolveBip() {
         if (library == null) return null;
-        if (jingleAfter) {
-            String f = jingleFolder();
-            if (!f.isEmpty()) {
-                List<Track> cands = library.tracksIn(f);
-                if (!cands.isEmpty()) {
-                    // evita repetir a vinheta que acabou de tocar antes da hora
-                    List<Track> pool = new ArrayList<>();
-                    for (Track c : cands) {
-                        if (excludeId != null && !excludeId.isEmpty() && c.id.equals(excludeId)) continue;
-                        pool.add(c);
-                    }
-                    if (pool.isEmpty()) pool = cands;
-                    Track pick;
-                    if (pool.size() == 1) {
-                        pick = pool.get(0);
-                    } else {
-                        pick = pool.get(rnd.nextInt(pool.size()));
-                        for (int i = 0; i < 8 && pick.id.equals(lastAfterId); i++) {
-                            pick = pool.get(rnd.nextInt(pool.size()));
-                        }
-                    }
-                    lastAfterId = pick.id;
-                    return pick;
-                }
+        String id = jingleHora();
+        if (id.isEmpty()) return null;
+        return library.resolve(id);
+    }
+
+    /**
+     * Sorteia a vinheta que toca DEPOIS da hora (chamada enquanto a hora esta
+     * sendo falada): uma faixa da pasta de vinhetas configurada, evitando o bip,
+     * a saudacao que acabou de tocar e a ultima sorteada.
+     */
+    private Track drawAfter(Plan p) {
+        if (library == null) return null;
+        String f = jingleFolder();
+        if (f.isEmpty()) return null;
+        List<Track> cands = library.tracksIn(f);
+        if (cands.isEmpty()) return null;
+        List<Track> pool = new ArrayList<>();
+        for (Track c : cands) {
+            if (p.bip != null && c.id.equals(p.bip.id)) continue;
+            if (p.greet != null && c.id.equals(p.greet.id)) continue;
+            pool.add(c);
+        }
+        if (pool.isEmpty()) pool = cands;
+        Track pick;
+        if (pool.size() == 1) {
+            pick = pool.get(0);
+        } else {
+            pick = pool.get(rnd.nextInt(pool.size()));
+            for (int i = 0; i < 8 && pick.id.equals(lastAfterId); i++) {
+                pick = pool.get(rnd.nextInt(pool.size()));
             }
         }
-        String id = jingleHora();
-        if (!id.isEmpty()) return library.resolve(id);
-        return null;
+        lastAfterId = pick.id;
+        return pick;
     }
 
     /**
@@ -562,87 +577,87 @@ public final class TimeAnnouncer {
         p.hour = c.get(Calendar.HOUR_OF_DAY);
         p.minute = c.get(Calendar.MINUTE);
         p.label = hhmm(p.hour, p.minute);
-        p.before = resolveVinheta(p.hour);
+        p.bip = resolveBip();
+        p.greet = resolveVinheta(p.hour);
         p.hourFile = findHourFile(p.hour, p.minute);
         p.hourFromFolder = p.hourFile != null;
         if (p.hourFile == null) {
             String lang = phraseLang(Locale.getDefault());
-            File f = fileFor(p.hour, p.minute, lang, p.before != null);
+            File f = fileFor(p.hour, p.minute, lang, p.greet != null);
             p.ttsTarget = f;
             if (f.isFile() && f.length() > 44) p.hourFile = f;
         }
-        p.after = resolveAfter(p.hour, p.before == null ? "" : p.before.id);
-        p.signature = (p.before == null ? "-" : p.before.id) + "|"
-                + (p.hourFile == null ? "tts" : p.hourFile.getAbsolutePath()) + "|"
-                + (p.after == null ? "-" : p.after.id);
+        p.signature = (p.bip == null ? "-" : p.bip.id) + "|"
+                + (p.greet == null ? "-" : p.greet.id) + "|"
+                + (p.hourFile == null ? "tts" : p.hourFile.getAbsolutePath());
         return p;
     }
 
     private String describePlan(Plan p) {
-        String before = p.before == null ? "nenhuma" : "\"" + p.before.title + "\"";
+        String bip = p.bip == null ? "nenhum" : "\"" + p.bip.title + "\"";
+        String greet = p.greet == null ? "nenhuma" : "\"" + p.greet.title + "\"";
         String hour = p.hourFile == null ? "TTS (gerando)"
                 : (p.hourFromFolder ? "arquivo da pasta " : "TTS ") + p.hourFile.getName();
-        String after = p.after == null ? "nenhuma" : "\"" + p.after.title + "\"";
-        return "vinheta antes=" + before + ", hora=" + hour + ", vinheta depois=" + after;
+        String after = p.after != null ? "\"" + p.after.title + "\""
+                : (jingleAfter ? "sorteio durante a hora" : "desligada");
+        return "bip=" + bip + ", saudacao=" + greet + ", hora=" + hour + ", vinheta depois=" + after;
     }
 
     // ------------------------------------------------------------- preparo
 
     private boolean prepareParts(Plan p) {
-        List<Part> list = new ArrayList<>();
-        int voiceIndex = -1;
-        if (p.before != null) {
-            Part pb = prepareTrack(p.before, "vinheta antes");
-            if (pb != null) list.add(pb);
+        p.pBip = null;
+        p.pGreet = null;
+        p.pHour = null;
+        p.pAfter = null;
+        p.after = null;
+        if (p.bip != null) {
+            p.pBip = prepareTrack(p.bip, "bip da hora certa");
+        }
+        if (p.greet != null && (p.bip == null || !p.greet.id.equals(p.bip.id))) {
+            p.pGreet = prepareTrack(p.greet, "saudacao");
         }
         if (p.hourFile == null) return false;
-        Part pv = prepareFile(p.hourFile, "hora");
-        if (pv == null) return false;
-        voiceIndex = list.size();
-        list.add(pv);
-        if (p.after != null) {
-            boolean sameAsBefore = p.before != null && p.after.id.equals(p.before.id);
-            if (!sameAsBefore) {
-                Part pa = prepareTrack(p.after, "vinheta depois");
-                if (pa != null) list.add(pa);
-            }
-        }
-        if (voiceIndex < 0) return false;
-        p.parts = list.toArray(new Part[list.size()]);
+        p.pHour = prepareFile(p.hourFile, "hora");
+        if (p.pHour == null) return false;
+        attachListeners(p, p.pBip, 0);
+        attachListeners(p, p.pGreet, 1);
+        attachListeners(p, p.pHour, 2);
         p.currentStage = -1;
-        for (int i = 0; i < p.parts.length; i++) {
-            final int idx = i;
-            final Part part = p.parts[i];
-            part.mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
-                @Override
-                public void onCompletion(MediaPlayer m) {
-                    handler.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            playStage(p, idx + 1);
-                        }
-                    });
-                }
-            });
-            part.mp.setOnErrorListener(new MediaPlayer.OnErrorListener() {
-                @Override
-                public boolean onError(MediaPlayer m, int what, int extra) {
-                    Log.w(TAG, "hora: erro ao tocar " + part.desc + " (" + what + "," + extra + ")");
-                    if (p.fadeOut != null) {
-                        handler.removeCallbacks(p.fadeOut);
-                        p.fadeOut = null;
-                    }
-                    handler.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            playStage(p, idx + 1);
-                        }
-                    });
-                    return true;
-                }
-            });
-        }
         return true;
+    }
+
+    /** Cada parte preparada avanca para o proximo estagio da cadeia do aviso. */
+    private void attachListeners(final Plan p, final Part part, final int stageIdx) {
+        if (part == null) return;
+        part.mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
+            @Override
+            public void onCompletion(MediaPlayer m) {
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        playStage(p, stageIdx + 1);
+                    }
+                });
+            }
+        });
+        part.mp.setOnErrorListener(new MediaPlayer.OnErrorListener() {
+            @Override
+            public boolean onError(MediaPlayer m, int what, int extra) {
+                Log.w(TAG, "hora: erro ao tocar " + part.desc + " (" + what + "," + extra + ")");
+                if (p.fadeOut != null) {
+                    handler.removeCallbacks(p.fadeOut);
+                    p.fadeOut = null;
+                }
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        playStage(p, stageIdx + 1);
+                    }
+                });
+                return true;
+            }
+        });
     }
 
     private Part prepareFile(File f, String what) {
@@ -748,8 +763,15 @@ public final class TimeAnnouncer {
             handler.removeCallbacks(p.fadeOut);
             p.fadeOut = null;
         }
-        for (Part pt : p.parts) releasePart(pt);
-        p.parts = new Part[0];
+        releasePart(p.pBip);
+        releasePart(p.pGreet);
+        releasePart(p.pHour);
+        releasePart(p.pAfter);
+        p.pBip = null;
+        p.pGreet = null;
+        p.pHour = null;
+        p.pAfter = null;
+        p.after = null;
         p.prepared = false;
         p.currentStage = -1;
     }
@@ -766,14 +788,31 @@ public final class TimeAnnouncer {
         playStage(p, 0);
     }
 
-    private void playStage(final Plan p, final int idx) {
+    /**
+     * Estagios do aviso: 0 = bip da hora certa, 1 = saudacao do periodo,
+     * 2 = hora (fala), 3 = vinheta depois da hora (sorteada no inicio da hora).
+     */
+    private void playStage(final Plan p, final int stage) {
         if (released || !enabled || active != p) return;
-        if (idx >= p.parts.length) {
+        Part part;
+        if (stage == 0) part = p.pBip;
+        else if (stage == 1) part = p.pGreet;
+        else if (stage == 2) part = p.pHour;
+        else if (stage == 3) part = p.pAfter;
+        else {
             finishPlan(p);
             return;
         }
-        final Part part = p.parts[idx];
-        p.currentStage = idx;
+        if (stage == 2) {
+            // enquanto a hora esta sendo falada, sorteia e ja prepara a vinheta
+            // que toca em seguida (sem esperar o fim da fala, sem lag)
+            onHourStart(p);
+        }
+        if (part == null) {
+            playStage(p, stage + 1);
+            return;
+        }
+        p.currentStage = stage;
         try {
             part.mp.setVolume(0f, 0f);
             part.mp.start();
@@ -787,7 +826,7 @@ public final class TimeAnnouncer {
             final Runnable fo = new Runnable() {
                 @Override
                 public void run() {
-                    if (active == p && p.currentStage == idx) {
+                    if (active == p && p.currentStage == stage) {
                         fadePart(part, part.peakVol, 0f, FADE_OUT_MS);
                     }
                 }
@@ -797,8 +836,34 @@ public final class TimeAnnouncer {
             handler.postDelayed(fo, Math.max(0L, dur - FADE_OUT_MS));
         } catch (Exception e) {
             Log.w(TAG, "hora: falha ao tocar " + part.desc, e);
-            playStage(p, idx + 1);
+            playStage(p, stage + 1);
         }
+    }
+
+    /**
+     * Chamado no instante em que a hora comeca a ser falada: com "Vinheta apos a
+     * hora" ligada, verifica a pasta de vinhetas, sorteia uma faixa e ja deixa o
+     * player preparado (o estagio 3 entra assim que a hora terminar, sem lag).
+     */
+    private void onHourStart(final Plan p) {
+        if (!jingleAfter || p.pAfter != null) return;
+        Track t = drawAfter(p);
+        if (t == null) {
+            Log.i(TAG, "hora: vinheta depois da hora ligada, mas sem vinheta na pasta de vinhetas");
+            return;
+        }
+        long t0 = SystemClock.elapsedRealtime();
+        Part pa = prepareTrack(t, "vinheta depois (sorteada durante a hora)");
+        if (pa == null) {
+            Log.w(TAG, "hora: falha ao preparar a vinheta sorteada " + t.id);
+            return;
+        }
+        attachListeners(p, pa, 3);
+        p.pAfter = pa;
+        p.after = t;
+        Log.i(TAG, "hora: vinheta depois da hora sorteada durante a fala: \"" + t.title
+                + "\" (" + pa.durationMs + " ms; preparada em "
+                + (SystemClock.elapsedRealtime() - t0) + " ms, pronta para tocar sem lag)");
     }
 
     private void finishPlan(Plan p) {

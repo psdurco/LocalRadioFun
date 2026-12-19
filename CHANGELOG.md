@@ -3,6 +3,36 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [SemVer](https://semver.org/).
 
+## [0.11.0] — 2026-12-19
+
+### Added
+- **24 pre-recorded hour files** for the full-hour slots: `00_00.wav` ("Meia-
+  noite!"), `01_00.wav` … `11_00.wav` ("Uma hora!" … "Onze horas!"),
+  `12_00.wav` ("Meio-dia!"), `13_00.wav` … `23_00.wav` (12-hour Brazilian
+  style, voice only, no greeting) — generated with the local XTTS-v2 female
+  voice and verified with whisper.cpp; stored outside git under
+  `playlist/Vinhetas/Hora Certa/` next to the `Hora certa.mp3` beep.
+- **Spoken time chain reordered (v0.11.0)**: the **Time jingle (beep)**
+  (`jingleHora`, e.g. `Vinhetas/Hora Certa/Hora certa.mp3`) plays **first**,
+  then the **greeting jingle** of the period (good morning / good afternoon /
+  good evening, when configured), then the **hour** (hour file or TTS) and,
+  when **Jingle after the time** is on, a **jingle drawn from the jingles
+  folder while the hour is being spoken** and prepared on its own
+  `MediaPlayer` (measured 4–6 ms to prepare) so it starts right after the hour
+  with no gap. With the toggle off, nothing plays after the hour.
+- Web client labels/hints updated: **Time jingle (beep)** ("plays first:
+  beep/signal of the hour, before the greeting and the spoken time"),
+  "Jingle after the time" hint, hour folder hint (ex.: `00_00.wav`
+  "midnight"); i18n parity 155/155.
+
+### Changed
+- `TimeAnnouncer` plan model now has explicit stages (beep → greeting → hour
+  → after-jingle), each pre-loaded 15 s before the slot; when no greeting
+  jingle is set, the TTS phrase carries the greeting and the hour still
+  follows the beep; when the hour exists in the hour folder no TTS is used.
+- Screenshots regenerated for v0.11.0 in English.
+- Bumped to versionCode 15 / versionName 0.11.0; APK artifacts under `apk/`.
+
 ## [0.10.0] — 2026-12-19
 
 ### Added

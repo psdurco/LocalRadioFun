@@ -661,3 +661,80 @@ hora: arquivo gerado 2342_pt.wav (167492 B, pt_BR, pitch=1.0899999, rate=1.04) t
   "internal/Musicas"}` → `randomPool 222`; a skip played
   `internal/Musicas/Rock 70 80 90/track_15.mp3`; the TV screen shows
   `LRF — Local Radio Fun · v0.10.0` and `http://192.0.2.70:8090`.
+
+## 22. v0.11.0 — 24 spoken hour files, beep → greeting → hour → jingle drawn during the hour
+
+- **Hour files**: 24 full-hour voice files generated locally with XTTS-v2
+  (bright female pt-BR reference, `ref_francisca_bright.wav`, speed 1.05/1.08,
+  temperature 0.70/0.78), post-processed (trim, RMS −16 dBFS, peak −1 dBFS,
+  8 ms fades) and saved as 24 kHz mono PCM16 WAV `00_00.wav` … `23_00.wav` in
+  `playlist/Vinhetas/Hora Certa/` (outside git) next to the `Hora certa.mp3`
+  beep: `00_00` "Meia-noite!", `01_00` "Uma hora!", `02_00` "Duas horas!", …
+  `11_00` "Onze horas!", `12_00` "Meio-dia!", `13_00` … `23_00` (12-hour
+  Brazilian style), voice only, no greeting. whisper.cpp (large-v3-turbo, pt)
+  transcribed all 24 correctly (0.77–1.16 s each; e.g. `00_00` "Meia noite.",
+  `12_00` "MEIODIA", `21_00` "Nove horas.", digits like "3 horas." for
+  "Três horas.").
+- **Emulator (Android TV 11, API 30, release 0.11.0)** with the 24 WAVs +
+  `Hora certa.mp3` pushed to `/sdcard/Vinhetas/Hora Certa/` and configured:
+  `hourFolder=internal/Vinhetas/Hora Certa` (`hourFiles: 24`),
+  `jingleHora=.../Hora certa.mp3`, `jingleFolder=internal/Vinhetas`,
+  `vinhetas` Bom dia / Boa tarde / Boa noite, `jingleAfter=true`,
+  `interval=1`; clock set to 16:58:30 (America/Sao_Paulo) to exercise a TTS
+  slot and a full-hour file slot. Logs (`LRF-Time` + `LRF-Player`):
+  - 16:59 slot (no `16_59` file → TTS, greeting configured):
+    `16:58:45 pre-carregado slot 16:59 (bip="Hora certa", saudacao="Boa tarde",
+    hora=TTS 1659_pt_h.wav, vinheta depois=sorteio durante a hora)`;
+    `16:59:00.431 anunciando 16:59 ... (musica em 15%, hora e vinheta em 80%)`;
+    `16:59:00.432 tocando bip da hora certa "Hora certa" (2743 ms ...)` +
+    `duck ligado: musica em 15%`; `16:59:03.158 tocando saudacao "Boa tarde"
+    (3344 ms)`; `16:59:06.499 vinheta depois da hora sorteada durante a fala:
+    "Boa noite" (3370 ms; preparada em 4 ms ...)` + `tocando hora
+    1659_pt_h.wav (3595 ms ...)`; `16:59:10.132 tocando vinheta depois
+    (sorteada durante a hora) "Boa noite"`; `16:59:13.488 aviso 16:59
+    concluido; pre-carregando o proximo (17:00)` → `pre-carregado slot 17:00
+    (bip="Hora certa", saudacao="Boa tarde", hora=arquivo da pasta 17_00.wav,
+    ...)`.
+  - 17:00 slot (hour file `17_00.wav`): `17:00:00.476 anunciando 17:00 ...`;
+    bip 2743 ms → `17:00:03.203 saudacao "Boa tarde" (3344 ms)` →
+    `17:00:06.547 vinheta depois da hora sorteada durante a fala: "Bom dia"
+    (3579 ms; preparada em 6 ms ...)` + `hora 17_00.wav (1034 ms)` →
+    `17:00:07.596 vinheta depois "Bom dia"` (starts 15 ms after the hour
+    ends — no gap).
+  - `jingleAfter=false` (17:01): `pre-carregado slot 17:01 (bip="Hora certa",
+    saudacao="Boa tarde", hora=TTS 1701_pt_h.wav, vinheta depois=desligada)`;
+    chain bip → Boa tarde → TTS, no jingle after; `17:01:08.739 aviso 17:01
+    concluido`, duck off.
+  - No greeting jingles (`vinhetas` empty, 17:02): TTS phrase carries the
+    greeting (`1702_pt.wav "Boa tarde! São 5 horas e 2 minutos!"`), plan
+    `saudacao=nenhuma`; chain bip → TTS (4135 ms) → after "Boa noite" drawn at
+    `17:02:03.095` (prepared in 4 ms) and played at `17:02:07.246`.
+- **Web client**: labels/hints updated (Time jingle (beep) "plays first…",
+  Jingle after hint, hour folder hint with `00_00.wav`); footer `· v0.11.0`;
+  i18n parity 155/155 (`node --check` ok).
+- **Screenshots** regenerated in English for v0.11.0 (emulator en-US,
+  `192.0.2.10`): `03-main-tv.png`, `04-web-desktop.png`,
+  `05-web-mobile.png`, `08-web-dj.png`, `09-web-dj-editor.png`,
+  `10-web-folder-picker.png` (picker shows `Hora Certa · 1 MP3 · 24 WAV`).
+- **TV Box TX9** (`192.0.2.70`, Android 13): the 25 files copied to
+  `/sdcard/Vinhetas/Hora Certa/` (browse: `Hora Certa 1 MP3 · 24 WAV`),
+  release 0.11.0 installed over 0.10.0 (same key), `hourFolder=internal/
+  Vinhetas/Hora Certa` and `jingleHora=.../Hora certa.mp3` set (existing
+  `jingleFolder=internal/Vinhetas`, `jingleAfter=true`, greeting jingles,
+  `enabled=true`, `interval=10`, `musicFolder=internal/Musicas` kept);
+  `/api/state`: version 0.11.0, 229 tracks, pool 222, next `15:00 · folder
+  15_00.wav`. Live announcement at 15:00: `14:59:46 pre-carregado slot 15:00
+  (bip="Hora certa", saudacao="Boa tarde", hora=arquivo da pasta 15_00.wav,
+  vinheta depois=sorteio durante a hora)`; `15:00:00.103 anunciando 15:00`;
+  bip 2742 ms + `duck ligado: musica em 15%`; `15:00:02.896 saudacao "Boa
+  tarde" (3343 ms)`; `15:00:06.291 vinheta depois da hora sorteada durante a
+  fala: "Vinheta neutra 3" (11781 ms; preparada em 33 ms ...)`;
+  `15:00:06.302 tocando hora 15_00.wav (890 ms)`; `15:00:07.207 tocando
+  vinheta depois "Vinheta neutra 3"`; `15:00:19.051 aviso 15:00 concluido;
+  pre-carregando o proximo (15:10)` + `15:00:19.066 duck desligado: musica em
+  100%`; next slot TTS generated at 15:00:19 (eSpeak NG `pt_PT`, "São 3 horas
+  e 10 minutos!").
+- **Release artifacts**: `apk/LRF-v0.11.0-release.apk` (645,453 B, sha256
+  `334b7e0d...c5903`, apksigner cert `53:ca:4e:10...f8e9`),
+  `apk/LRF-v0.11.0-debug.apk` (783,963 B, sha256 `922169a8...a1d6c`) and
+  `apk/SHA256SUMS`.
