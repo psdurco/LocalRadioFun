@@ -3,6 +3,43 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [SemVer](https://semver.org/).
 
+## [0.13.0] — 2026-12-22
+
+### Added
+- **Random draw without repeats (shuffle bag)** — at app start (or on an
+  external command) the app builds an in-memory list of the eligible songs
+  (the configured music folder with its subfolders, or the whole library when
+  none is set). Each random pick is **removed from the list**, so every song
+  plays before any song repeats; when only one song is left there is no draw —
+  that last song is queued and the list is rebuilt from the folder, starting a
+  full library cycle. Logs: `sorteio: lista em memoria montada (...)`,
+  `sorteio: ... (restam N de M na lista em memoria)`, `sorteio: ultima faixa
+  da lista em memoria ... remontando a lista`.
+- **Same shuffle bag for the after-hour jingles** (`TimeAnnouncer`): each draw
+  takes a jingle out of the in-memory list; when the last drawable jingle is
+  drawn the list is rebuilt from the jingles folder. Rebuilt when the jingles
+  folder or the library changes.
+- **Refresh library button on the web DJ tab** — re-indexes the storage and
+  rebuilds both in-memory lists (songs and jingles) **without stopping
+  playback** (`POST /api/rescan`); the button shows the library size and the
+  songs left in the current draw cycle.
+- `/api/state` now exposes `randomRemaining` (songs left in the draw list) and
+  `time.afterRemaining` (jingles left in the after-hour draw list); the web
+  folder/jingle labels show the remaining count (i18n 165/165 pt/en).
+
+### Changed
+- **The 1 s crossfade is not applied to the hour part** (WAV/MP3 hour file or
+  on-the-fly TTS): transitions to or from the hour wait for the previous part
+  to finish completely and the hour plays to its very end before the jingle
+  after starts, so the spoken time is never cut or overlapped. The other
+  transitions (beep → greeting, jingle → music) keep the 1 s crossfade.
+- `PlaybackEngine.randomRemaining()`, `refreshRandomBag()`;
+  `TimeAnnouncer.refreshJinglePool()`; time schedule rebuilds the jingle list
+  when the jingles folder is changed. New logs: `hora: lista de vinhetas em
+  memoria montada (...)`, `hora: vinheta sorteada da lista em memoria: ...
+  (restam N de M)`, `hora: ultima vinheta da lista em memoria: ...`.
+- Bumped to versionCode 17 / versionName 0.13.0.
+
 ## [0.12.0] — 2026-12-19
 
 ### Fixed

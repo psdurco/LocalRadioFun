@@ -166,6 +166,20 @@ public class RadioService extends Service implements HttpServer.Api {
                 public void run() {
                     library.scan();
                     engine.setLibrary(library.getTracks());
+                    final boolean refresh = refreshPoolsOnScan;
+                    refreshPoolsOnScan = false;
+                    if (refresh) {
+                        // pedido explicito ("Atualizar biblioteca"): remonta as
+                        // listas em memoria (musicas e vinhetas) com o acervo novo,
+                        // sem interromper a reproducao
+                        handler.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (engine != null) engine.refreshRandomBag();
+                                if (timeAnnouncer != null) timeAnnouncer.refreshJinglePool();
+                            }
+                        });
+                    }
                     handler.removeCallbacks(scanRunnable);
                     handler.postDelayed(scanRunnable,
                             library.lastScanFailed() ? 5000L : SCAN_INTERVAL_MS);
@@ -173,6 +187,8 @@ public class RadioService extends Service implements HttpServer.Api {
             });
         }
     };
+    /** true quando o proximo scan terminar deve remontar as listas do sorteio. */
+    private volatile boolean refreshPoolsOnScan = false;
 
     @Override
     public void onCreate() {
@@ -680,6 +696,7 @@ public class RadioService extends Service implements HttpServer.Api {
             o.put("time", timeAnnouncer.statusJson());
             o.put("musicFolder", musicFolder == null ? "" : musicFolder);
             o.put("randomPool", engine.randomPoolSize());
+            o.put("randomRemaining", engine.randomRemaining());
             JSONObject auth = new JSONObject();
             auth.put("enabled", authEnabled);
             auth.put("user", authEnabled ? authUser : JSONObject.NULL);
@@ -829,6 +846,7 @@ public class RadioService extends Service implements HttpServer.Api {
                 musicFolder = norm;
                 if (prefs != null) prefs.edit().putString(KEY_MUSIC_FOLDER, norm).apply();
                 engine.setRandomFolder(norm);
+                engine.refreshRandomBag();
                 Log.i(TAG, "pasta de musicas do sorteio: "
                         + (norm.isEmpty() ? "(toda a biblioteca)" : norm)
                         + " (" + engine.randomPoolSize() + " faixas)");
@@ -898,6 +916,10 @@ public class RadioService extends Service implements HttpServer.Api {
 
     @Override
     public String rescan() {
+        // "Atualizar biblioteca": reindexa o acervo e remonta as listas em memoria
+        // do sorteio (musicas e vinhetas) quando o scan terminar, sem parar a
+        // reproducao.
+        refreshPoolsOnScan = true;
         scanNow();
         return "{\"ok\":true}";
     }

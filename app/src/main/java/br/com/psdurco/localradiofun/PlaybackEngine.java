@@ -33,9 +33,15 @@ import java.util.Random;
  *    (ninguem remove). O botao de pular (skipNext) descarta a faixa atual e
  *    comeca a proxima; se a fila estiver vazia, sorteia e adiciona na playlist.
  *  - Playlist nunca vazia: faltando REFILL_LEAD_MS (30 s) para o fim da faixa
- *    atual, se a fila estiver vazia o motor sorteia um MP3 aleatorio do acervo
+ *    atual, se a fila estiver vazia o motor sorteia um MP3 do acervo
  *    (sem repetir o atual) e o insere na playlist (entra na fila como qualquer
  *    outro item).
+ *  - Sorteio sem repeticao (shuffle bag): as faixas elegiveis (pasta de musicas
+ *    configurada ou biblioteca inteira) ficam em uma lista em memoria; cada
+ *    sorteio retira a faixa escolhida da lista. Quando so resta uma, ela e
+ *    usada e a lista e remontada (ciclo completo da biblioteca). A lista e
+ *    montada no inicio do app e remontada a pedido (POST /api/rescan / botao
+ *    "Atualizar biblioteca") sem interromper a reproducao.
  *  - O arquivo seguinte e aberto/preparado PRELOAD_MS (10 s) antes do fim do
  *    atual (dois MediaPlayers: "current" e "next"). Faltando
  *    CROSSFADE_LEAD_MS (1 s) para o fim, a proxima ja comeca a tocar (fade-in)
@@ -110,6 +116,20 @@ public final class PlaybackEngine {
      * sorteio; a fila manual, a busca e o Modo DJ continuam usando tudo.
      */
     private volatile String randomFolder = "";
+    /**
+     * Lista em memoria do sorteio (shuffle bag): montada com as faixas
+     * elegiveis (pasta de musicas ou biblioteca inteira); cada sorteio RETIRA
+     * a faixa escolhida da lista, garantindo que todas toquem antes de repetir.
+     * Quando so resta uma, ela e usada e a lista e remontada (ciclo completo).
+     */
+    private final List<Track> randomBag = new ArrayList<>();
+    /** Pasta e total de elegiveis para os quais a lista em memoria foi montada. */
+    private String bagFolder = null;
+    private int bagPoolTotal = -1;
+    /** true quando a lista precisa ser remontada (pasta mudou / atualizacao pedida). */
+    private volatile boolean bagDirty = true;
+    /** Restantes na lista em memoria (espelho para leitura da thread HTTP). */
+    private volatile int bagRemaining = -1;
     private volatile Track currentTrack;
     private volatile String currentDj = "";
     private volatile boolean randomMode = false;
@@ -199,6 +219,8 @@ public final class PlaybackEngine {
             public void run() {
                 if (started || released) return;
                 started = true;
+                // ao iniciar: monta a lista em memoria do sorteio a partir da pasta de musicas
+                rebuildRandomBag("inicio");
                 if (currentTrack == null && !library.isEmpty()) {
                     if (!tryRestore()) advance();
                 }
@@ -226,6 +248,14 @@ public final class PlaybackEngine {
         handler.post(new Runnable() {
             @Override
             public void run() {
+                // biblioteca reindexada: se o total elegivel mudou, remonta a
+                // lista em memoria do sorteio (sem perder o ciclo se nada mudou)
+                if (!released) {
+                    int n = randomPool().size();
+                    if (bagDirty || bagFolder == null || bagPoolTotal != n) {
+                        rebuildRandomBag("biblioteca reindexada");
+                    }
+                }
                 if (started && !released && currentTrack == null && !library.isEmpty()) {
                     if (!tryRestore()) advance();
                 }
@@ -866,7 +896,14 @@ public final class PlaybackEngine {
 
     /** Grava a pasta de musicas do sorteio aleatorio ("" = toda a biblioteca). */
     public void setRandomFolder(String folderId) {
-        randomFolder = folderId == null ? "" : folderId.trim();
+        // pode ser chamado da thread do servidor HTTP: so flags volateis aqui;
+        // a remontagem da lista fica para a thread principal (pickRandom).
+        String f = folderId == null ? "" : folderId.trim();
+        if (!f.equals(randomFolder)) {
+            randomFolder = f;
+            bagDirty = true;
+            Log.i(TAG, "sorteio: pasta de musicas = " + (f.isEmpty() ? "(toda a biblioteca)" : f));
+        }
     }
 
     public String randomFolder() {
@@ -892,21 +929,102 @@ public final class PlaybackEngine {
         return out.isEmpty() ? lib : out;
     }
 
-    /** Quantidade de faixas que o sorteio pode escolher agora. */
+    /** Quantidade total de faixas elegiveis ao sorteio (tamanho da biblioteca da pasta). */
     public int randomPoolSize() {
         return randomPool().size();
     }
 
-    private Track pickRandom(Track exclude) {
-        List<Track> lib = randomPool();
-        int n = lib.size();
-        if (n == 0) return null;
-        if (n == 1) return lib.get(0);
-        for (int i = 0; i < 16; i++) {
-            Track t = lib.get(random.nextInt(n));
-            if (exclude == null || !t.id.equals(exclude.id)) return t;
+    /**
+     * Quantas faixas ainda restam na lista em memoria do sorteio (as que ainda
+     * nao foram sorteadas neste ciclo). -1 quando a lista ainda nao foi montada.
+     */
+    public int randomRemaining() {
+        if (bagDirty) return -1;
+        return bagRemaining;
+    }
+
+    /** Marca a lista em memoria como desatualizada (proximo sorteio remonta). */
+    private void invalidateRandomBag(String why) {
+        bagDirty = true;
+        randomBag.clear();
+        bagFolder = null;
+        bagPoolTotal = -1;
+        bagRemaining = -1;
+        Log.i(TAG, "sorteio: lista em memoria invalidada (" + why + ")");
+    }
+
+    /** (Re)monta a lista em memoria com todas as faixas elegiveis (ordem embaralhada). */
+    private void rebuildRandomBag(String why) {
+        List<Track> pool = randomPool();
+        randomBag.clear();
+        randomBag.addAll(pool);
+        Collections.shuffle(randomBag, random);
+        bagFolder = randomFolder;
+        bagPoolTotal = pool.size();
+        bagDirty = false;
+        bagRemaining = randomBag.size();
+        if (!pool.isEmpty()) {
+            Log.i(TAG, "sorteio: lista em memoria montada (" + why + "): " + randomBag.size()
+                    + " faixas de " + (randomFolder.isEmpty() ? "toda a biblioteca" : randomFolder));
         }
-        return lib.get(random.nextInt(n));
+    }
+
+    /**
+     * Comando externo / botao "Atualizar biblioteca": remonta a lista em memoria
+     * com a biblioteca mais atual, sem parar a reproducao.
+     */
+    public void refreshRandomBag() {
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (released) return;
+                invalidateRandomBag("atualizacao pedida");
+                rebuildRandomBag("atualizacao pedida");
+            }
+        });
+    }
+
+    /**
+     * Sorteia uma faixa da lista em memoria e a RETIRA da lista (assim todas
+     * tocam antes de repetir). Quando so resta 1 faixa, nao ha sorteio: essa
+     * ultima e usada e a lista e remontada para o proximo ciclo.
+     */
+    private Track pickRandom(Track exclude) {
+        List<Track> pool = randomPool();
+        int n = pool.size();
+        if (n == 0) {
+            randomBag.clear();
+            bagPoolTotal = 0;
+            bagFolder = randomFolder;
+            bagDirty = false;
+            bagRemaining = 0;
+            return null;
+        }
+        if (bagDirty || bagFolder == null || !bagFolder.equals(randomFolder)
+                || bagPoolTotal != n || randomBag.isEmpty()) {
+            rebuildRandomBag("lista vazia/desatualizada");
+        }
+        // se o unico item restante e a propria faixa atual, comeca um ciclo novo
+        if (randomBag.size() == 1 && exclude != null && randomBag.get(0).id.equals(exclude.id)) {
+            rebuildRandomBag("ultima restante e a faixa atual");
+        }
+        if (randomBag.size() == 1) {
+            Track last = randomBag.remove(0);
+            Log.i(TAG, "sorteio: ultima faixa da lista em memoria: " + last.id
+                    + " — remontando a lista para o proximo ciclo");
+            rebuildRandomBag("ultima faixa sorteada");
+            return last;
+        }
+        int idx = random.nextInt(randomBag.size());
+        for (int i = 0; i < 16 && exclude != null && randomBag.get(idx).id.equals(exclude.id); i++) {
+            idx = random.nextInt(randomBag.size());
+        }
+        Track t = randomBag.remove(idx);
+        bagRemaining = randomBag.size();
+        Log.i(TAG, "sorteio: " + t.id + " (restam " + bagRemaining + " de " + bagPoolTotal
+                + " na lista em memoria)");
+        if (randomBag.isEmpty()) rebuildRandomBag("lista esvaziada");
+        return t;
     }
 
     private MediaPlayer newPlayer(final Track t) throws Exception {

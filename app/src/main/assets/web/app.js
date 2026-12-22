@@ -114,6 +114,7 @@
       time_after_on: 'Vinheta após a hora',
       time_after_hint: 'Ligada: o app sorteia uma vinheta da pasta de vinhetas e já deixa pré-carregada antes do aviso começar; ela entra logo depois da hora, em crossfade. Desligada: nenhuma vinheta depois da hora.',
       time_after_info: '{n} vinheta(s) na pasta de vinhetas',
+      time_after_info_r: '{n} vinheta(s) · {r} restantes no sorteio',
       time_after_none: 'Sem vinhetas na pasta de vinhetas',
       time_after_on_toast: 'Vinheta após a hora ligada.',
       time_after_off_toast: 'Vinheta após a hora desligada.',
@@ -134,6 +135,7 @@
       music_folder_hint: 'Só os MP3 desta pasta (com subpastas) entram no sorteio: vinhetas, efeitos e o resto ficam de fora. Modo DJ, busca e adição manual continuam com a biblioteca inteira.',
       music_folder_none: 'Toda a biblioteca',
       music_folder_val: '{folder} · {n} MP3 no sorteio',
+      music_folder_val_r: '{folder} · {n} MP3 no sorteio · {r} restantes',
       music_folder_saved: 'Pasta de músicas salva ({n} MP3 no sorteio).',
       music_folder_bad: 'Pasta não encontrada na biblioteca.',
       hour_folder: 'Pasta dos arquivos de hora',
@@ -160,6 +162,14 @@
       vin_none: 'Nenhuma',
       vin_saved: 'Vinheta salva.',
       vin_save_err: 'Não deu para salvar a vinheta.',
+      library_update_title: 'Biblioteca',
+      library_update_hint: 'Depois de copiar novos MP3 para o cartão/pendrive, toque aqui: o app reindexa o acervo e remonta as listas do sorteio (músicas e vinhetas) sem parar a transmissão.',
+      lib_refresh: 'Atualizar biblioteca',
+      lib_refreshing: 'Atualizando biblioteca…',
+      lib_refreshed: 'Biblioteca atualizada: {n} MP3 · sorteio: {r} restantes.',
+      lib_refresh_error: 'Não deu para atualizar a biblioteca.',
+      lib_refresh_info: '{n} MP3 · sorteio: {r} restantes',
+      lib_refresh_info_plain: '{n} MP3',
     },
     en: {
       tagline: 'Your radio. Your home. Your playlist.',
@@ -271,6 +281,7 @@
       time_after_on: 'Jingle after the time',
       time_after_hint: 'On: the app draws a jingle from the jingles folder and pre-loads it before the announcement starts; it comes in right after the hour, with a crossfade. Off: no jingle after the hour.',
       time_after_info: '{n} jingle(s) in the jingles folder',
+      time_after_info_r: '{n} jingle(s) · {r} left in the draw',
       time_after_none: 'No jingles in the jingles folder',
       time_after_on_toast: 'Jingle after the time on.',
       time_after_off_toast: 'Jingle after the time off.',
@@ -291,6 +302,7 @@
       music_folder_hint: 'Only the MP3 files in this folder (subfolders included) take part in the random pick: jingles, effects and the rest stay out. DJ mode, search and manual add keep using the whole library.',
       music_folder_none: 'Whole library',
       music_folder_val: '{folder} · {n} MP3 in the random pool',
+      music_folder_val_r: '{folder} · {n} MP3 in the random pool · {r} left',
       music_folder_saved: 'Music folder saved ({n} MP3 in the random pool).',
       music_folder_bad: 'Folder not found in the library.',
       hour_folder: 'Hour files folder',
@@ -317,6 +329,14 @@
       vin_none: 'None',
       vin_saved: 'Jingle saved.',
       vin_save_err: 'Could not save the jingle.',
+      library_update_title: 'Library',
+      library_update_hint: 'After copying new MP3 files to the card/drive, tap here: the app re-indexes the library and rebuilds the shuffle lists (songs and jingles) without stopping the broadcast.',
+      lib_refresh: 'Refresh library',
+      lib_refreshing: 'Refreshing library…',
+      lib_refreshed: 'Library refreshed: {n} MP3 · shuffle: {r} left.',
+      lib_refresh_error: 'Could not refresh the library.',
+      lib_refresh_info: '{n} MP3 · shuffle: {r} left',
+      lib_refresh_info_plain: '{n} MP3',
     }
   };
 
@@ -595,7 +615,9 @@
     if (jai) {
       if (tm.jingleAfter) {
         jai.textContent = (tm.afterCandidates || 0) > 0
-          ? t('time_after_info', { n: tm.afterCandidates })
+          ? (typeof tm.afterRemaining === 'number' && tm.afterRemaining >= 0
+            ? t('time_after_info_r', { n: tm.afterCandidates, r: tm.afterRemaining })
+            : t('time_after_info', { n: tm.afterCandidates }))
           : t('time_after_none');
       } else {
         jai.textContent = '';
@@ -609,9 +631,18 @@
     syncVinSelect('vinNoite', vv.noite, vopts);
     setPickVal('musicFolderVal', state.musicFolder || '',
       state.musicFolder
-        ? t('music_folder_val', { folder: folderLabel(state.musicFolder), n: state.randomPool || 0 })
+        ? (typeof state.randomRemaining === 'number' && state.randomRemaining >= 0
+          ? t('music_folder_val_r', { folder: folderLabel(state.musicFolder), n: state.randomPool || 0, r: state.randomRemaining })
+          : t('music_folder_val', { folder: folderLabel(state.musicFolder), n: state.randomPool || 0 }))
         : t('music_folder_none'),
       !state.musicFolder);
+    var lri = $('libRefreshInfo');
+    if (lri && !libBusy) {
+      var rleft = state.randomRemaining;
+      lri.textContent = (typeof rleft === 'number' && rleft >= 0)
+        ? t('lib_refresh_info', { n: lib.tracks || 0, r: rleft })
+        : t('lib_refresh_info_plain', { n: lib.tracks || 0 });
+    }
     setPickVal('jingleFolderVal', tm.jingleFolder || '',
       tm.jingleFolder
         ? t('jingle_folder_val', { folder: folderLabel(tm.jingleFolder), n: tm.afterCandidates || 0 })
@@ -1685,6 +1716,59 @@
         }, 1200);
       })
       .catch(function () { toast(t('no_conn')); });
+  });
+
+  // Botao "Atualizar biblioteca" do Modo DJ: reindexa o acervo e remonta as
+  // listas do sorteio (musicas e vinhetas) sem parar a transmissao.
+  var libBusy = false;
+  function libRefreshDone(s) {
+    libBusy = false;
+    var btn = $('libRefresh');
+    if (btn) btn.disabled = false;
+    state = s;
+    renderState();
+    setConn(true);
+    var n = (s && s.library && s.library.tracks) || 0;
+    var r = s && typeof s.randomRemaining === 'number' ? s.randomRemaining : -1;
+    toast(t('lib_refreshed', { n: n, r: r >= 0 ? r : '—' }));
+    if (!$('search').value.trim()) loadBrowse(currentPath);
+  }
+  $('libRefresh').addEventListener('click', function () {
+    if (libBusy) return;
+    libBusy = true;
+    var btn = $('libRefresh');
+    if (btn) btn.disabled = true;
+    var info = $('libRefreshInfo');
+    if (info) info.textContent = t('lib_refreshing');
+    var started = Date.now();
+    var seenScan = false;
+    function fail() {
+      libBusy = false;
+      if (btn) btn.disabled = false;
+      toast(t('lib_refresh_error'));
+      loadState();
+    }
+    function poll() {
+      setTimeout(function () {
+        api('/api/state', { cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+          .then(function (s) {
+            var scanning = !!(s.library && s.library.scanning);
+            if (scanning) seenScan = true;
+            var elapsed = Date.now() - started;
+            if ((!scanning && (seenScan || elapsed > 1200)) || elapsed > 45000) {
+              libRefreshDone(s);
+            } else {
+              poll();
+            }
+          })
+          .catch(fail);
+      }, 300);
+    }
+    api('/api/rescan', { method: 'POST' })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(poll)
+      .catch(fail);
   });
 
   function skipTrack() {

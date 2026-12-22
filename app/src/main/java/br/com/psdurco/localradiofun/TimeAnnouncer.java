@@ -21,6 +21,7 @@ import org.json.JSONObject;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -52,6 +53,12 @@ import java.util.concurrent.TimeUnit;
  *    (CROSSFADE_LEAD_MS=1000; arquivos muito curtos tocam ao menos 350 ms
  *    sozinhos), com fade-out da atual e fade-in da proxima sobre a mesma
  *    janela, para nao haver espaco em branco entre as partes.
+ *  - EXCECAO: a faixa da hora (estagio 2, arquivo WAV/MP3 ou TTS) NAO usa
+ *    crossfade. As transicoes de/para a hora esperam a parte anterior terminar
+ *    por completo (a hora nao e cortada nem sobreposta), para ser dita inteira.
+ *  - Sorteio das vinhetas "depois da hora": lista em memoria (shuffle bag);
+ *    cada vinheta sorteada sai da lista; quando so resta uma, ela e usada e a
+ *    lista e remontada a partir da pasta de vinhetas (ciclo completo).
  *  - Fonte da hora, em ordem: arquivo HH_MM.wav/.mp3 da "pasta de horas"
  *    configurada (ex.: 00_00.wav "meia-noite", 14_00.wav) -> WAV ja gerado
  *    pelo TTS local -> TTS do sistema (inicializado so quando realmente nao ha
@@ -139,6 +146,16 @@ public final class TimeAnnouncer {
     private Plan plan;
     private Plan active;
     private String lastAfterId = "";
+    /**
+     * Lista em memoria das vinhetas sorteadas (shuffle bag): cada sorteio retira
+     * a vinheta escolhida; quando so resta uma, ela e usada e a lista e remontada
+     * a partir da pasta de vinhetas (ciclo completo).
+     */
+    private final List<Track> jingleBag = new ArrayList<>();
+    private String jingleBagFolder = null;
+    private int jinglePoolTotal = -1;
+    private volatile boolean jingleBagDirty = true;
+    private volatile int jingleBagRemaining = -1;
     private long lastSpokenSlot = Long.MIN_VALUE;
     private volatile String lastSpoken = "";
 
@@ -232,9 +249,35 @@ public final class TimeAnnouncer {
     public synchronized void setJingleFolder(String folderId) {
         jingleFolder = folderId == null ? "" : folderId.trim();
         prefs.edit().putString(PREF_JINGLE_FOLDER, jingleFolder).apply();
+        // a lista em memoria das vinhetas sera remontada para a nova pasta
+        refreshJinglePool();
         Log.i(TAG, "hora: pasta de vinhetas = "
                 + (jingleFolder.isEmpty() ? "(nenhuma)" : jingleFolder));
         invalidatePlan();
+    }
+
+    /**
+     * Remonta a lista em memoria das vinhetas sorteadas com a biblioteca mais
+     * atual (botao "Atualizar biblioteca" / POST /api/rescan), sem interromper
+     * o aviso que ja esteja tocando.
+     */
+    public void refreshJinglePool() {
+        jingleBagDirty = true;
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (released) return;
+                String f = jingleFolder();
+                if (library == null || f.isEmpty()) {
+                    jingleBag.clear();
+                    jingleBagFolder = f;
+                    jinglePoolTotal = 0;
+                    jingleBagRemaining = 0;
+                    return;
+                }
+                rebuildJingleBag(f, library.tracksIn(f), "atualizacao pedida");
+            }
+        });
     }
 
     /** Pasta com os arquivos de hora HH_MM.wav / .mp3 ("" = usa TTS). */
@@ -320,34 +363,94 @@ public final class TimeAnnouncer {
     }
 
     /**
-     * Sorteia a vinheta que toca DEPOIS da hora (chamada enquanto a hora esta
-     * sendo falada): uma faixa da pasta de vinhetas configurada, evitando o bip,
-     * a saudacao que acabou de tocar e a ultima sorteada.
+     * Sorteia a vinheta que toca DEPOIS da hora: retira uma faixa da lista em
+     * memoria (sem repetir ate o ciclo completo), evitando o bip, a saudacao que
+     * acabou de tocar e a ultima sorteada. Quando so resta uma vinheta na lista,
+     * ela e usada e a lista e remontada a partir da pasta de vinhetas.
      */
     private Track drawAfter(Plan p) {
         if (library == null) return null;
         String f = jingleFolder();
         if (f.isEmpty()) return null;
         List<Track> cands = library.tracksIn(f);
-        if (cands.isEmpty()) return null;
-        List<Track> pool = new ArrayList<>();
-        for (Track c : cands) {
-            if (p.bip != null && c.id.equals(p.bip.id)) continue;
-            if (p.greet != null && c.id.equals(p.greet.id)) continue;
-            pool.add(c);
+        if (cands.isEmpty()) {
+            jingleBag.clear();
+            jingleBagFolder = f;
+            jinglePoolTotal = 0;
+            jingleBagDirty = false;
+            jingleBagRemaining = 0;
+            return null;
         }
-        if (pool.isEmpty()) pool = cands;
+        if (jingleBagDirty || jingleBagFolder == null || !jingleBagFolder.equals(f)
+                || jinglePoolTotal != cands.size() || jingleBag.isEmpty()) {
+            rebuildJingleBag(f, cands, "pasta/biblioteca");
+        }
+        // candidatas deste aviso: fora o bip e a saudacao que estao tocando
+        List<Track> usable = usableJingles(p);
+        // se so restaram no bag o bip/saudacao, o ciclo acabou: remonta a lista
+        if (usable.isEmpty()) {
+            rebuildJingleBag(f, cands, "fim do ciclo");
+            usable = usableJingles(p);
+        }
+        if (usable.isEmpty()) usable = new ArrayList<>(jingleBag);
         Track pick;
-        if (pool.size() == 1) {
-            pick = pool.get(0);
+        if (usable.size() == 1) {
+            // ultima da lista em memoria: sem sorteio
+            pick = usable.get(0);
+            removeFromJingleBag(pick.id);
+            Log.i(TAG, "hora: ultima vinheta da lista em memoria: \"" + pick.title + "\"");
         } else {
-            pick = pool.get(rnd.nextInt(pool.size()));
-            for (int i = 0; i < 8 && pick.id.equals(lastAfterId); i++) {
-                pick = pool.get(rnd.nextInt(pool.size()));
+            int idx = rnd.nextInt(usable.size());
+            for (int i = 0; i < 8 && usable.get(idx).id.equals(lastAfterId); i++) {
+                idx = rnd.nextInt(usable.size());
             }
+            pick = usable.get(idx);
+            removeFromJingleBag(pick.id);
+            Log.i(TAG, "hora: vinheta sorteada da lista em memoria: \"" + pick.title
+                    + "\" (restam " + jingleBag.size() + " de " + jinglePoolTotal + ")");
         }
         lastAfterId = pick.id;
+        jingleBagRemaining = jingleBag.size();
+        if (jingleBag.isEmpty() || usableJingles(p).isEmpty()) {
+            // a ultima vinheta sorteavel saiu: remonta a lista para o proximo ciclo
+            rebuildJingleBag(f, cands, "ultima vinheta sorteada");
+        }
         return pick;
+    }
+
+    /** Vinhetas do bag que podem tocar depois deste aviso (fora bip e saudacao). */
+    private List<Track> usableJingles(Plan p) {
+        List<Track> usable = new ArrayList<>();
+        for (Track c : jingleBag) {
+            if (p.bip != null && c.id.equals(p.bip.id)) continue;
+            if (p.greet != null && c.id.equals(p.greet.id)) continue;
+            usable.add(c);
+        }
+        return usable;
+    }
+
+    private void removeFromJingleBag(String id) {
+        for (int i = 0; i < jingleBag.size(); i++) {
+            if (jingleBag.get(i).id.equals(id)) {
+                jingleBag.remove(i);
+                return;
+            }
+        }
+    }
+
+    /** (Re)monta a lista em memoria das vinhetas (ordem embaralhada). */
+    private void rebuildJingleBag(String folder, List<Track> cands, String why) {
+        jingleBag.clear();
+        jingleBag.addAll(cands);
+        Collections.shuffle(jingleBag, rnd);
+        jingleBagFolder = folder;
+        jinglePoolTotal = cands.size();
+        jingleBagDirty = false;
+        jingleBagRemaining = jingleBag.size();
+        if (!cands.isEmpty()) {
+            Log.i(TAG, "hora: lista de vinhetas em memoria montada (" + why + "): "
+                    + jingleBag.size() + " vinheta(s)");
+        }
     }
 
     /**
@@ -407,6 +510,11 @@ public final class TimeAnnouncer {
         enabled = prefs.getBoolean(PREF_ENABLED, false);
         intervalMin = clampInterval(prefs.getInt(PREF_INTERVAL, 10));
         purgeOldAudioOnce();
+        // ao iniciar: monta a lista em memoria das vinhetas sorteadas (se houver pasta)
+        final String jf0 = jingleFolder();
+        if (library != null && !jf0.isEmpty()) {
+            rebuildJingleBag(jf0, library.tracksIn(jf0), "inicio");
+        }
         handler.post(ticker);
         if (enabled) {
             final long nowSlot = Math.floorDiv(System.currentTimeMillis(), 60000L);
@@ -931,26 +1039,42 @@ public final class TimeAnnouncer {
             return;
         }
         p.currentStage = stage;
+        int nextStage = -1;
+        for (int s = stage + 1; s <= 3; s++) {
+            if (partAt(p, s) != null) {
+                nextStage = s;
+                break;
+            }
+        }
+        // A faixa da hora (estagio 2: WAV/MP3 da pasta de horas ou TTS) nao pode
+        // ser cortada nem sobreposta: transicoes de/para a hora nao usam crossfade.
+        final boolean noCross = (stage == 2) || (nextStage == 2);
         try {
             part.mp.setVolume(0f, 0f);
             part.mp.start();
             final long dur = part.durationMs > 0 ? part.durationMs : 1000L;
-            final long lead = Math.min(CROSSFADE_LEAD_MS, Math.max(0L, dur - MIN_SOLO_MS));
-            final int fadeOutMs = (int) Math.max(120L, lead);
-            final int fadeInMs = (int) Math.max(80L, Math.min(FADE_IN_MS, lead > 0 ? lead : 150L));
+            final long lead = noCross ? 0L
+                    : Math.min(CROSSFADE_LEAD_MS, Math.max(0L, dur - MIN_SOLO_MS));
+            final int fadeOutMs = noCross ? 0 : (int) Math.max(120L, lead);
+            final int fadeInMs = noCross ? 80
+                    : (int) Math.max(80L, Math.min(FADE_IN_MS, lead > 0 ? lead : 150L));
             Log.i(TAG, "hora: tocando " + part.desc + " (" + dur + " ms; ganho "
                     + String.format(Locale.US, "%.2f", part.normGain) + " = "
                     + String.format(Locale.US, "%.1f", VolumeNormalizer.gainToDb(part.normGain))
                     + " dB; enhancer " + part.boostMb + " mB; volume "
-                    + Math.round(VOICE_GAIN * 100) + "%; crossfade: proxima entra faltando "
-                    + lead + " ms, fade-in " + fadeInMs + " ms, fade-out " + fadeOutMs + " ms)");
+                    + Math.round(VOICE_GAIN * 100) + "%; "
+                    + (noCross
+                            ? "SEM crossfade (faixa da hora): a proxima comeca quando esta terminar, fade-in "
+                                    + fadeInMs + " ms)"
+                            : "crossfade: proxima entra faltando " + lead + " ms, fade-in "
+                                    + fadeInMs + " ms, fade-out " + fadeOutMs + " ms)"));
             fadePart(part, 0f, part.peakVol, fadeInMs);
             final Runnable adv = new Runnable() {
                 @Override
                 public void run() {
                     if (released || !enabled || active != p || p.currentStage != stage) return;
                     p.advance = null;
-                    fadePart(part, part.peakVol, 0f, fadeOutMs);
+                    if (fadeOutMs > 0) fadePart(part, part.peakVol, 0f, fadeOutMs);
                     if (hasPartFrom(p, stage + 1)) {
                         playStage(p, stage + 1);
                     } else {
@@ -972,7 +1096,9 @@ public final class TimeAnnouncer {
             };
             if (p.advance != null) handler.removeCallbacks(p.advance);
             p.advance = adv;
-            handler.postDelayed(adv, Math.max(0L, dur - lead));
+            // sem crossfade o avanco vem do onCompletion (fim natural) e este
+            // postDelayed fica apenas como rede de seguranca
+            handler.postDelayed(adv, noCross ? (dur + 1200L) : Math.max(0L, dur - lead));
         } catch (Exception e) {
             Log.w(TAG, "hora: falha ao tocar " + part.desc, e);
             if (p.advance != null) {
@@ -1378,6 +1504,7 @@ public final class TimeAnnouncer {
             int afterCandidates = 0;
             if (library != null && !jf.isEmpty()) afterCandidates = library.tracksIn(jf).size();
             o.put("afterCandidates", afterCandidates);
+            o.put("afterRemaining", jingleBagRemaining);
             Calendar now = Calendar.getInstance();
             JSONObject v = new JSONObject();
             v.put("dia", vinDia);

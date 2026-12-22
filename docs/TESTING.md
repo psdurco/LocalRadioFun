@@ -855,3 +855,86 @@ hora: arquivo gerado 2342_pt.wav (167492 B, pt_BR, pitch=1.0899999, rate=1.04) t
   `63c25af8...009311`, same release key) + `apk/LRF-v0.12.0-debug.apk`
   (785,961 B, sha256 `2423da9c...af1857`) + `apk/SHA256SUMS`; screenshots
   refreshed in English for v0.12.0 (03, 04, 05, 08, 09, 10).
+
+---
+
+## 24. v0.13.0 — shuffle bag (no repeats), refresh library without stopping, no crossfade on the hour
+
+Test device: Android TV 11 emulator AVD (`emulator-5554`), release 0.13.0
+installed over 0.12.0 (same release key), `pt-BR`, `America/Sao_Paulo`.
+Test library: `/sdcard/Musicas/Teste` (12 six-second tone clips `Teste 1..12`),
+`/sdcard/Vinhetas` (`Vinheta A..E`, 3 s), `/sdcard/Horas` (`16_00..16_04.wav`,
+0.9 s). Config: `musicFolder=internal/Musicas/Teste`,
+`jingleFolder=internal/Vinhetas`, `hourFolder=internal/Horas`,
+`jingleHora=Vinheta B`, greeting `Vinheta A`, `jingleAfter=true`.
+
+### Shuffle bag — songs
+- Start: `sorteio: lista em memoria montada (inicio): ... faixas`;
+  `musicFolder` set → `randomPool=10/12`, `randomRemaining=10/12` in
+  `/api/state`.
+- Every random pick logged `sorteio: internal/Musicas/Teste/Teste N.mp3
+  (restam 9 de 10 na lista em memoria)` … `(restam 1 de 10 ...)`. First full
+  cycle played **9, 5, 3, 10, 8, 1, 2, 7, 6, 4** — each of the 10 songs
+  exactly once, no repeat.
+- Last item: `sorteio: ultima faixa da lista em memoria:
+  internal/Musicas/Teste/Teste 4.mp3 — remontando a lista para o proximo
+  ciclo` + `sorteio: lista em memoria montada (ultima faixa sorteada): 10
+  faixas de internal/Musicas/Teste`; the next cycle started (`10`, then
+  `8, 5, 1 …`) without repeating the song that had just played.
+- Restored old queue item and manual `Teste 4` are not counted against the
+  bag; skip (`POST /api/skip`) also draws from the bag.
+- Regular playback unchanged: music crossfade still ~1000 ms (`crossfade:
+  ... comecando faltando 1012/989/999 ms para o fim ...`), promotion
+  `troca (preload) ... fade 1.00`.
+
+### Refresh library (web DJ tab / POST /api/rescan)
+- Copied `Teste 11.mp3` and `Teste 12.mp3` to `/sdcard/Musicas/Teste`
+  (`content call scan_volume`) while the radio was playing: periodic scan
+  alone reindexed (`sorteio: lista em memoria montada (biblioteca reindexada):
+  12 faixas de internal/Musicas/Teste`).
+- Web DJ tab shows the new card **Biblioteca** with the button **Atualizar
+  biblioteca** and the counter (`16 MP3 · sorteio: 11 restantes`). Clicking it
+  logged `sorteio: lista em memoria invalidada (atualizacao pedida)` +
+  `sorteio: lista em memoria montada (atualizacao pedida): 12 faixas` and the
+  counter changed to `sorteio: 12 restantes` with toast `Biblioteca atualizada:
+  17 MP3 · sorteio: 12 restantes.` — playback never stopped (current track
+  kept advancing, crossfade and preload logs continued).
+- Added `Vinheta E.mp3` + click: `hora: lista de vinhetas em memoria montada
+  (atualizacao pedida): 5 vinheta(s)`; web label `5 vinheta(s) · 5 restantes
+  no sorteio`.
+- Responsive check of the DJ tab with the new card: 320/360/480/880/1280/1920
+  px → `scrollWidth <= clientWidth` in every width (no horizontal overflow).
+- i18n parity 165/165 (pt/en).
+
+### Shuffle bag — after-hour jingles
+- `TimeAnnouncer` list built when the jingles folder is set (`afterRemaining`
+  in `/api/state`), 4 jingles in the folder (A/B are the fixed greeting/beep).
+- Slot 16:00 (hour file `16_00.wav`): `hora: vinheta sorteada da lista em
+  memoria: "Vinheta D" (restam 3 de 4)` → 16:01: `hora: ultima vinheta da
+  lista em memoria: "Vinheta C"` → `hora: lista de vinhetas em memoria
+  montada (ultima vinheta sorteada): 4 vinheta(s)` → 16:02 drew `Vinheta D`
+  again (`restam 3 de 4`) — C and D alternate without repeating until both
+  played. `afterRemaining` tracked 4 → 3 → 4 in `/api/state`.
+
+### No crossfade on the hour part
+- Hour file path (16:00 and 16:01, interval 1): bip `Vinheta B` (3030 ms,
+  crossfade 1000 ms to the greeting) → greeting `Vinheta A` **SEM crossfade
+  (faixa da hora)** started 3.03 s after the greeting start → hour `16_00.wav`
+  (900 ms, **SEM crossfade**) started 927 ms after the greeting start and
+  played its full 900 ms before the after jingle (`tocando vinheta depois
+  "Vinheta D"` 927 ms later) → jingle after keeps the normal final fade-out
+  with early duck release (`ultima parte em fade-out; musica voltando`).
+- TTS path (16:02, `hourFolder=""`): `1602_pt_h.wav` (2820 ms) started
+  16:02:05.142 and the after jingle started 16:02:07.990 (2848 ms later) —
+  hour spoken to the end, no overlap. Pre-load still prepared everything
+  15 s before the slot (`pre-carregado slot 16:02 ... hora=TTS
+  1602_pt_h.wav`).
+- Transition beep → greeting and jingle → music still crossfade 1 s.
+
+### Checkout state / artifact
+- Build: `./gradlew assembleDebug` and `assembleRelease` (versionCode 17,
+  versionName 0.13.0); release signed with the existing `lrf-release.jks`
+  (`53:ca:4e:10…`), `apk/LRF-v0.13.0-release.apk` + `LRF-v0.13.0-debug.apk` +
+  `SHA256SUMS`.
+- TV Box TX9 (`192.0.2.70`, Android 13): release 0.13.0 installed with
+  `adb install -r` (same key), `am start MainActivity`, state checked.

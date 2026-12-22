@@ -65,7 +65,7 @@ local player and web playlist instead.
 5. **Web client served by the APK** — HTML5 + CSS3 + JavaScript, no external
    libraries, fully offline. Card order: **Add music**, **Now playing**,
    **Playlist**; plus the **DJ** tab when DJ mode is enabled. The footer shows
-   the app version (`v0.12.0`) together with the project credits.
+   the app version (`v0.13.0`) together with the project credits.
 6. **Dj name and queue** — the visitor types a name (saved in the browser);
    every queued song carries the DJ name (`<song> - DJ <name>`). Songs are
    appended to the FIFO queue; the playlist has **no removal** (each song
@@ -78,15 +78,23 @@ local player and web playlist instead.
    new track, fade-out on the current one), keeping the loudness
    normalization. On completion the prepared player is promoted (measured
    player switch: 1–2 ms) — no silence between songs, jingles or effects.
-8. **Random mode** — with an empty queue, the random pick is inserted into the
-   playlist 30 seconds before the end, so the playlist always shows the next
-   song before it starts (web client shows a `sorteio` / `random pick` badge
-   and a toast). A **skip** (`>>`) button on the web jumps to the next song or
-   starts a random pick when the queue is empty. The random draw can be
-   **restricted to one library folder** (web DJ tab → **Music folder (random
-   pick)**, `POST /api/settings {"musicFolder":...}`): jingles, effects and
-   any other folder stay out of the draw, while search, DJ mode and manual
-   **+ Add** keep using the whole library.
+8. **Random mode without repeats** — with an empty queue, the random pick is
+   inserted into the playlist 30 seconds before the end, so the playlist always
+   shows the next song before it starts (web client shows a `sorteio` /
+   `random pick` badge and a toast). The draw uses an **in-memory list (shuffle
+   bag)** built from the eligible songs: the library folder when one is
+   configured, otherwise the whole library. Each pick is **removed from the
+   list**, so every song plays before any song repeats; when only one song is
+   left there is no draw — that last song is queued and the list is rebuilt
+   from the folder, starting a full library cycle. The list is built at app
+   start and rebuilt on demand (**Refresh library** on the web DJ tab /
+   `POST /api/rescan`), **without interrupting playback**. A **skip** (`>>`)
+   button on the web jumps to the next song or starts a random pick when the
+   queue is empty. The random draw can be **restricted to one library folder**
+   (web DJ tab → **Music folder (random pick)**, `POST /api/settings
+   {"musicFolder":...}`): jingles, effects and any other folder stay out of
+   the draw, while search, DJ mode and manual **+ Add** keep using the whole
+   library.
 9. **Persistent playlists and playback resume** — DJ playlists are stored in
    the app's private storage; the current song, its position and the queue are
    checkpointed continuously. After an APK restart or a TV Box/Android reboot,
@@ -223,6 +231,20 @@ local player and web playlist instead.
     player is promoted and the old one released. Diagnostic logs:
     `sorteio adicionado a playlist`, `preload`, `crossfade`,
     `troca (preload)`, `troca executada em N ms`.
+- **Random draw without repeats (shuffle bag)**: `PlaybackEngine` keeps an
+  in-memory list of the eligible songs (the configured music folder, or the
+  whole library when none is set). Each `pickRandom` takes one song out of the
+  list and removes it, so all songs play before any repeat; when only one song
+  is left it is used without drawing and the list is rebuilt from the library
+  (full cycle). The list is built at start (`lista em memoria montada
+  (inicio)`), rebuilt when the eligible total changes (library re-scan) or on
+  demand (`refreshRandomBag()` — `POST /api/rescan` / web **Refresh library**),
+  and the remaining count is exposed as `randomRemaining` in `/api/state`
+  (diagnostic logs: `sorteio: ... (restam N de M na lista em memoria)`,
+  `sorteio: ultima faixa da lista em memoria ... remontando a lista`). The
+  same bag logic applies to the **after-hour jingles** in `TimeAnnouncer`
+  (`jingleBag`, `afterRemaining`, rebuilt from the jingles folder when the
+  last drawable jingle is drawn).
 - **Queue and skip**: `POST /api/add` is the only way to add songs from the
   radio page; there is no remove endpoint. The current song leaves the queue
   (FIFO) when it starts; `POST /api/skip` (web `>>` button) skips the current
@@ -264,7 +286,11 @@ local player and web playlist instead.
   measured in a background thread), and each part starts **1 s before the end
   of the current one** (crossfade: fade-out on the current, 300 ms fade-in on
   the next; short hour files keep 350 ms solo) — no gaps between beep,
-  greeting, hour and jingle. The music duck (15%) is released as soon as the
+  greeting, hour and jingle. **Except for the hour itself**: transitions to or
+  from the hour part (WAV/MP3 hour file or TTS) have **no crossfade** — the
+  previous part ends completely before the hour starts and the hour plays to
+  its very end before the jingle after begins, so the spoken time is never cut
+  or overlapped. The music duck (15%) is released as soon as the
   last part begins its fade-out, so the music comes back while the jingle
   fades out. Parts run normalized at **80% volume**; `PlaybackEngine.setDucked`
   drops the music to **15%**. Graceful fallback when no TTS engine/language
@@ -468,24 +494,30 @@ layout tested from 320 px to 1920 px wide (single column below 880 px).
    the track search is extended to every library folder (music, jingles,
    effects). With DJ mode off, search is restricted to `Musicas`/`Music` when
    that folder exists.
-2. On the phone, open the **DJ mode** tab and tap **+ New playlist**. Give it a
+2. **Refresh the library (new MP3 files)** — after copying songs to the SD
+   card / USB drive, tap **Refresh library** at the top of the **DJ mode** tab:
+   the app re-indexes the storage, rebuilds the random lists (songs and
+   jingles) and **keeps playing** without interruption (same as
+   `POST /api/rescan`). The button shows the library size and how many songs
+   are left in the current draw cycle.
+3. On the phone, open the **DJ mode** tab and tap **+ New playlist**. Give it a
    name and a **Start** time (`HH:MM`, daily). There is no end time: the
    playlist ends when its own songs finish. At the scheduled minute the
    playlist is punctual — it enters the queue, interrupts the program in
    progress (even another scheduled playlist) and plays its songs in order.
-3. **Folders (music & jingles)**: browse from Library → Internal storage (or
+4. **Folders (music & jingles)**: browse from Library → Internal storage (or
    SD/USB) → `Musicas` / `Vinhetas` → subfolders; the breadcrumb navigates
    back. The track list also has **Search song**.
-4. Tap **+ Add** on a track. It is appended to **Playlist songs** and its
+5. Tap **+ Add** on a track. It is appended to **Playlist songs** and its
    button changes to **Added** (disabled) in both the folder list and search
    results — the same track cannot be selected twice. **Remove** takes it out
    of the playlist and makes it selectable again.
-5. **Save playlist** stores it; if the current minute is the start time, the
+6. **Save playlist** stores it; if the current minute is the start time, the
    playlist is queued immediately. **Queue now** on an existing playlist
    enqueues it on demand. **Edit**, **Delete**, **Export** (plain text) and
    **Import** (paste text or choose a `.txt` file) are available on the
    playlist list.
-6. When the playlist's songs finish, the station returns to random mode (or
+7. When the playlist's songs finish, the station returns to random mode (or
    to the next queued item) automatically. Playlists persist in the app's
    private storage; the active queue and track position are restored after an
    APK restart or a TV Box reboot.
@@ -622,11 +654,11 @@ load.
 | GET | `/` | HTML5 + CSS3 + JS client |
 | GET | `/app.css`, `/app.js`, `/logo.png` | static assets |
 | GET | `/icons/skip-next.svg` | offline skip icon (`image/svg+xml`; 404 otherwise) |
-| GET | `/api/state` | now playing, queue, library, net, wifi, auth, dj, volume, time, musicFolder, randomPool |
+| GET | `/api/state` | now playing, queue, library, net, wifi, auth, dj, volume, time, musicFolder, randomPool, randomRemaining |
 | GET | `/api/browse?path=` | folders and tracks of a path (`""` = roots); folders also carry `wav` (count of `.wav` files) |
 | GET | `/api/search?q=` | folders and tracks matching query (accent/case insensitive) |
 | POST | `/api/add` `{"id":"...","dj":"name"}` | append track to the queue (`dj` required, ≤24 chars) |
-| POST | `/api/rescan` | re-index the library |
+| POST | `/api/rescan` | re-index the library and rebuild the in-memory shuffle lists (songs and jingles) without stopping playback |
 | POST | `/api/wifi` `{"onlyCable":true}` | cable-only mode: ignore Wi-Fi (and disable where allowed) |
 | POST | `/api/skip` | skip current song (queue head or random appended) |
 | POST | `/api/time` `{"enabled":true,"interval":10}` | spoken time: switch, interval (1–120 min), `jingleFolder`, `hourFolder`, `jingleAfter` (bool), `jingleHora` (track id), `vinhetas` (`dia`/`tarde`/`noite`) |
@@ -645,8 +677,10 @@ queue (only the current song can be skipped). `/api/state` includes `net`
 (`interface`, `type`, `ip`, `url`), `wifi` (`enabled`, `onlyCable`,
 `canToggle`), `auth`, `dj` (`enabled`), `volume` (`level`, `max`), `time`
 (see above), `musicFolder`, `randomPool` (number of tracks eligible for the
-random draw), `version`, `current` and `queue` entries with `id`, `title`,
-`folder`, `folderName`, `position`, `duration`, `dj`.
+random draw), `randomRemaining` (tracks still left in the in-memory draw list;
+`-1` before it is built), `version`, `current` and `queue` entries with `id`, `title`,
+`folder`, `folderName`, `position`, `duration`, `dj`. The `time` object also
+carries `afterRemaining` (jingles left in the after-hour draw list).
 
 Examples (documentation address, RFC 5737):
 
