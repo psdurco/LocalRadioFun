@@ -21,8 +21,8 @@ android {
         // target 30 (Android 11): mantem permissao legada de Bluetooth e
         // MANAGE_EXTERNAL_STORAGE para acessar SD/SSD externo por File API.
         targetSdk 30
-        versionCode 17
-        versionName '0.13.0'
+        versionCode 18
+        versionName '0.13.1'
         resourceConfigurations += ['pt-rBR', 'pt', 'en']
     }
 

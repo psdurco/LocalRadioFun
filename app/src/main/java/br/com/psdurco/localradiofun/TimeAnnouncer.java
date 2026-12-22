@@ -257,6 +257,35 @@ public final class TimeAnnouncer {
     }
 
     /**
+     * Chamado a cada reindexacao da biblioteca: se a pasta de vinhetas (ou o
+     * total de vinhetas) mudou, remonta a lista em memoria; se nada mudou o
+     * ciclo em andamento e preservado.
+     */
+    public void onLibraryUpdated() {
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (released || library == null) return;
+                String f = jingleFolder();
+                if (f.isEmpty()) return;
+                List<Track> cands = library.tracksIn(f);
+                if (cands.isEmpty()) {
+                    jingleBag.clear();
+                    jingleBagFolder = f;
+                    jinglePoolTotal = 0;
+                    jingleBagDirty = false;
+                    jingleBagRemaining = 0;
+                    return;
+                }
+                if (jingleBagDirty || jingleBagFolder == null || !jingleBagFolder.equals(f)
+                        || jinglePoolTotal != cands.size() || jingleBag.isEmpty()) {
+                    rebuildJingleBag(f, cands, "biblioteca reindexada");
+                }
+            }
+        });
+    }
+
+    /**
      * Remonta a lista em memoria das vinhetas sorteadas com a biblioteca mais
      * atual (botao "Atualizar biblioteca" / POST /api/rescan), sem interromper
      * o aviso que ja esteja tocando.

@@ -3,6 +3,15 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [SemVer](https://semver.org/).
 
+## [0.13.1] — 2026-12-22
+
+### Fixed
+- The after-hour jingle list (`afterRemaining`) is now rebuilt as soon as the
+  first library scan sees the jingles folder (`TimeAnnouncer.onLibraryUpdated()`
+  on every re-index that changes the folder/total), instead of showing `0`
+  until the next pre-load; an in-progress cycle is preserved when the total does
+  not change. Bumped to versionCode 18 / versionName 0.13.1.
+
 ## [0.13.0] — 2026-12-22
 
 ### Added

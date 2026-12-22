@@ -168,18 +168,22 @@ public class RadioService extends Service implements HttpServer.Api {
                     engine.setLibrary(library.getTracks());
                     final boolean refresh = refreshPoolsOnScan;
                     refreshPoolsOnScan = false;
-                    if (refresh) {
-                        // pedido explicito ("Atualizar biblioteca"): remonta as
-                        // listas em memoria (musicas e vinhetas) com o acervo novo,
-                        // sem interromper a reproducao
-                        handler.post(new Runnable() {
-                            @Override
-                            public void run() {
+                    handler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (refresh) {
+                                // pedido explicito ("Atualizar biblioteca"): remonta as
+                                // listas em memoria (musicas e vinhetas) com o acervo
+                                // novo, sem interromper a reproducao
                                 if (engine != null) engine.refreshRandomBag();
                                 if (timeAnnouncer != null) timeAnnouncer.refreshJinglePool();
+                            } else if (timeAnnouncer != null) {
+                                // biblioteca reindexada: remonta as vinhetas so se a
+                                // pasta/total mudou (mantem o ciclo em andamento)
+                                timeAnnouncer.onLibraryUpdated();
                             }
-                        });
-                    }
+                        }
+                    });
                     handler.removeCallbacks(scanRunnable);
                     handler.postDelayed(scanRunnable,
                             library.lastScanFailed() ? 5000L : SCAN_INTERVAL_MS);

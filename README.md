@@ -65,7 +65,7 @@ local player and web playlist instead.
 5. **Web client served by the APK** — HTML5 + CSS3 + JavaScript, no external
    libraries, fully offline. Card order: **Add music**, **Now playing**,
    **Playlist**; plus the **DJ** tab when DJ mode is enabled. The footer shows
-   the app version (`v0.13.0`) together with the project credits.
+   the app version (`v0.13.1`) together with the project credits.
 6. **Dj name and queue** — the visitor types a name (saved in the browser);
    every queued song carries the DJ name (`<song> - DJ <name>`). Songs are
    appended to the FIFO queue; the playlist has **no removal** (each song

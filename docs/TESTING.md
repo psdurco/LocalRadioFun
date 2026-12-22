@@ -938,3 +938,14 @@ Test library: `/sdcard/Musicas/Teste` (12 six-second tone clips `Teste 1..12`),
   `SHA256SUMS`.
 - TV Box TX9 (`192.0.2.70`, Android 13): release 0.13.0 installed with
   `adb install -r` (same key), `am start MainActivity`, state checked.
+
+### v0.13.1 follow-up
+- `TimeAnnouncer.onLibraryUpdated()` called on every library re-scan: rebuilds
+  the jingle bag if the folder/total changed (keeps the current cycle when the
+  total is the same), fixing `time.afterRemaining = 0` right after start.
+- Emulator (release 0.13.1): `ver 0.13.1`, `lib 17`, `pool 12`,
+  `randomRemaining 11`, `afterRemaining 5` right after start; log
+  `hora: lista de vinhetas em memoria montada (biblioteca reindexada): 5
+  vinheta(s)` right after `biblioteca reindexada` scan.
+- TV Box TX9 (`192.0.2.70`, Android 13): release 0.13.1 installed over 0.13.0
+  (same key), user config kept, state verified.
